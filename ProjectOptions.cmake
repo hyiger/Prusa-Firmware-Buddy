@@ -879,6 +879,10 @@ set_feature_for_printers(HAS_GANTRY_SQUARENESS_CHECK "COREONE_INDX" "COREONEL_IN
 # its ends, then the other. Without it, the empty head bumps into the outermost INDX docks.
 set_feature_for_printers(HAS_GANTRY_SQUARENESS_FIXTURE "COREONEL_INDX")
 
+# Per-tool filament vendor and color, picked from preset and user-defined vendor and color
+# libraries. Only on the printer it is tested on.
+set_feature_for_printers(HAS_FILAMENT_SLOTS "COREONE_INDX")
+
 if(HAS_TOOLCHANGER OR HAS_MMU2)
   define_boolean_option(HAS_TOOL_MAPPING yes)
   define_boolean_option(HAS_SPOOL_JOIN yes)
