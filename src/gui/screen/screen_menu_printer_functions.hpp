@@ -27,6 +27,11 @@
     #include <gui/menu_item/specific/menu_items_auto_retract.hpp>
 #endif
 
+#include <option/has_pressure_advance_calibration.h>
+#if HAS_PRESSURE_ADVANCE_CALIBRATION()
+    #include <gui/menu_item/specific/menu_items_pressure_advance_calibration.hpp>
+#endif
+
 using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
     MI_STEALTH_MODE,
 
@@ -37,6 +42,9 @@ using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
 #endif
 #if HAS_AUTO_RETRACT()
     MI_PRE_NOZZLE_CLEANING_RETRACT,
+#endif
+#if HAS_PRESSURE_ADVANCE_CALIBRATION()
+    MI_PRESSURE_ADVANCE_CALIBRATION,
 #endif
 
 // Bed related
