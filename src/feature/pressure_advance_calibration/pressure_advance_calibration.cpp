@@ -32,6 +32,11 @@
 #include <utils/string_builder.hpp>
 
 #include <option/has_pressure_advance_calibration.h>
+#include <option/has_wastebin_fill_tracking.h>
+
+#if HAS_WASTEBIN_FILL_TRACKING()
+    #include <feature/wastebin_watcher/wastebin_watcher.hpp>
+#endif
 
 static_assert(HAS_PRESSURE_ADVANCE_CALIBRATION());
 
@@ -437,6 +442,14 @@ namespace {
         if (planner.draining()) {
             return std::unexpected(Failure::aborted);
         }
+
+#if HAS_WASTEBIN_FILL_TRACKING()
+        // All that gets extruded from here on ends up in the wastebin, as a strand and not as the blob the bin counts
+        const float e_before = planner.get_axis_position_mm(E_AXIS);
+        ScopeGuard account_extruded = [&] {
+            WastebinWatcher::instance().account_extruded_filament(planner.get_axis_position_mm(E_AXIS) - e_before);
+        };
+#endif
 
         // The first extrusion also takes back the retraction the tool has been parked with
         mapi::extruder_move(prime_length, fast_feedrate);
