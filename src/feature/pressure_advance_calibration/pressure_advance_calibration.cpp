@@ -148,7 +148,7 @@ namespace {
 
     SampleQueue sample_queue;
 
-    /// How the force follows the flow in the step being measured, if that is to be logged
+    /// How the force follows the flow in the step being measured
     ResponseCurve response_curve;
 
     /// @returns the slowest the extruder might accelerate during the pattern [mm/s^2]
@@ -271,15 +271,13 @@ namespace {
         pressure_advance::set_axis_e_config({ .pressure_advance = pressure_advance, .smooth_time = smooth_time });
 
         const float e_start = planner.get_axis_position_mm(E_AXIS);
-        if (log_curve) {
-            response_curve.clear();
-        }
+        response_curve.clear();
         StepResponseAnalyzer analyzer({
             .pattern = pattern,
             .e_start = e_start,
             .pressure_advance = pressure_advance,
             .min_force_step = min_force_step,
-            .curve = log_curve ? &response_curve : nullptr,
+            .curve = &response_curve,
         });
         const auto analyze_sample = [&](const Sample &sample) {
             analyzer.process(sample);
@@ -360,13 +358,23 @@ namespace {
             return std::unexpected(to_failure(response.error()));
         }
 
-        log_info(PressureAdvanceCalib, "K=%.4f: lag %.4f s (up %.4f, down %.4f, +-%.4f), force %.1f g, step %.1f g, %u changes",
+        // The calibration goes by the lag. The waveform error judges the same pressure advance by another
+        // measure, to tell whether the two agree on where the best one is.
+        const auto waveform_error = response_curve.waveform_error();
+
+        log_info(PressureAdvanceCalib, "K=%.4f: lag %.4f s (up %.4f, down %.4f, +-%.4f), error %.3f, force %.1f g, step %.1f g, %u changes",
             static_cast<double>(pressure_advance), static_cast<double>(response->lag), static_cast<double>(response->rising_lag),
-            static_cast<double>(response->falling_lag), static_cast<double>(response->lag_deviation),
+            static_cast<double>(response->falling_lag), static_cast<double>(response->lag_deviation), static_cast<double>(waveform_error.value_or(NAN)),
             static_cast<double>(response->slow_force), static_cast<double>(response->force_step), response->transitions);
-        metric_record_custom(&metric_step_response, " k=%.4f,lag=%.4f,dev=%.3f,f=%.0f,n=%ui",
+
+        // A metric cannot hold a value that is not a number
+        ArrayStringBuilder<16> error_field;
+        if (waveform_error) {
+            error_field.append_printf(",err=%.3f", static_cast<double>(*waveform_error));
+        }
+        metric_record_custom(&metric_step_response, " k=%.4f,lag=%.4f,dev=%.3f%s,f=%.0f,n=%ui",
             static_cast<double>(pressure_advance), static_cast<double>(response->lag), static_cast<double>(response->lag_deviation),
-            static_cast<double>(response->force_step), response->transitions);
+            error_field.str(), static_cast<double>(response->force_step), response->transitions);
         return *response;
     }
 
