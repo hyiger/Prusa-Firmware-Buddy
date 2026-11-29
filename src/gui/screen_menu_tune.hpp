@@ -79,7 +79,7 @@ using ScreenMenuTune__ = ScreenMenu<EFooter::On, MI_RETURN,
     MenuItemVirtualSubmenu<N_("Flow Factors"), MI_FLOW_FACTOR, VirtualToolIndex::count, VirtualToolIndex::from_raw>,
 #endif
 #if HAS_PRESSURE_ADVANCE_CALIBRATION()
-    MI_CALIBRATED_PRESSURE_ADVANCES,
+    MI_CALIBRATED_PRESSURE_ADVANCES_IF_ANY,
 #endif
 #if HAS_FILAMENT_SENSORS_MENU()
     MI_FILAMENT_SENSORS,

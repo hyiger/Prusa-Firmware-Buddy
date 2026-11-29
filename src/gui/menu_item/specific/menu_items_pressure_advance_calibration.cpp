@@ -60,10 +60,15 @@ bool has_any_result() {
 } // namespace
 
 MI_CALIBRATED_PRESSURE_ADVANCES::MI_CALIBRATED_PRESSURE_ADVANCES()
-    : IWindowMenuItem(_("Measured Pressure Advance"), nullptr, is_enabled_t::yes,
-        config_store().pressure_advance_calibration.get() || has_any_result() ? is_hidden_t::no : is_hidden_t::yes) {
+    : MI_CALIBRATED_PRESSURE_ADVANCES(is_hidden_t::no) {}
+
+MI_CALIBRATED_PRESSURE_ADVANCES::MI_CALIBRATED_PRESSURE_ADVANCES(is_hidden_t hidden)
+    : IWindowMenuItem(_("Measured Pressure Advance"), nullptr, is_enabled_t::yes, hidden) {
     set_show_expand_icon();
 }
+
+MI_CALIBRATED_PRESSURE_ADVANCES_IF_ANY::MI_CALIBRATED_PRESSURE_ADVANCES_IF_ANY()
+    : MI_CALIBRATED_PRESSURE_ADVANCES(config_store().pressure_advance_calibration.get() || has_any_result() ? is_hidden_t::no : is_hidden_t::yes) {}
 
 void MI_CALIBRATED_PRESSURE_ADVANCES::click(IWindowMenu & /*window_menu*/) {
     Screens::Access()->Open(ScreenFactory::ScreenWithArg<ScreenMenuVirtual>(&calibrated_pressure_advances_menu_config));

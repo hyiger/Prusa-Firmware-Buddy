@@ -28,12 +28,21 @@ private:
     PhysicalToolIndex::DisplayNameParams label_params_;
 };
 
-/// Opens the list of the calibrated pressure advance of each tool.
-/// Hidden while the calibration is off and has not come up with anything.
+/// Opens the list of the calibrated pressure advance of each tool
 class MI_CALIBRATED_PRESSURE_ADVANCES : public IWindowMenuItem {
 public:
     MI_CALIBRATED_PRESSURE_ADVANCES();
 
 protected:
+    explicit MI_CALIBRATED_PRESSURE_ADVANCES(is_hidden_t hidden);
+
     void click(IWindowMenu &window_menu) override;
+};
+
+/// The same, hidden if the calibration is off and has not come up with anything by the time the
+/// menu opens. An item cannot show up or go away in an open menu, so this is not for the menu
+/// the calibration is turned on and off in.
+class MI_CALIBRATED_PRESSURE_ADVANCES_IF_ANY : public MI_CALIBRATED_PRESSURE_ADVANCES {
+public:
+    MI_CALIBRATED_PRESSURE_ADVANCES_IF_ANY();
 };
