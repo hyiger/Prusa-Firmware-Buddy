@@ -95,7 +95,8 @@ enum class Failure : uint8_t {
     _cnt,
 };
 
-/// @returns what went wrong, in a few words of English that have a translation
+/// @returns what went wrong, in a few words of English that have a translation.
+/// The print screen has two rows of 22 characters for it, with the tool in front.
 const char *to_string(Failure failure);
 
 /// @returns whether the user has the calibration turned on. Nothing gets calibrated or applied otherwise.
