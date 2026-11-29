@@ -111,7 +111,25 @@ namespace {
     constexpr int32_t log_line_spacing_ms = 30;
 
     std::array<std::optional<Request>, PhysicalToolIndex::count> requests;
-    std::array<std::optional<float>, PhysicalToolIndex::count> results;
+
+    /// Calibrated pressure advance of a tool. The marlin task sets it, any task may read it.
+    class Result {
+    public:
+        std::optional<float> get() const {
+            const float value = value_.load();
+            return std::isnan(value) ? std::nullopt : std::optional(value);
+        }
+
+        void set(std::optional<float> value) {
+            value_.store(value.value_or(NAN));
+        }
+
+    private:
+        /// [s] Not a number if there is none
+        std::atomic<float> value_ { NAN };
+    };
+
+    std::array<Result, PhysicalToolIndex::count> results;
 
     /// Hands the samples over from where the load cell is read to the marlin task
     class SampleQueue {
@@ -514,7 +532,7 @@ namespace {
         PrintStatusMessageGuard status;
 
         const auto result = calibrate(tool, request, status);
-        results[tool.to_raw()] = result ? std::optional(*result) : std::nullopt;
+        results[tool.to_raw()].set(result ? std::optional(*result) : std::nullopt);
 
         if (result) {
             log_info(PressureAdvanceCalib, "T%u: pressure advance %.4f", tool.to_raw(), static_cast<double>(*result));
@@ -614,7 +632,7 @@ std::expected<float, Failure> run_now(const Request &request) {
 }
 
 std::optional<float> result(PhysicalToolIndex tool) {
-    return results[tool.to_raw()];
+    return results[tool.to_raw()].get();
 }
 
 bool apply() {
@@ -640,7 +658,9 @@ bool apply() {
 
 void reset() {
     requests.fill(std::nullopt);
-    results.fill(std::nullopt);
+    for (Result &result : results) {
+        result.set(std::nullopt);
+    }
 }
 
 void process_sample(uint32_t time_us, float force, float e_position) {

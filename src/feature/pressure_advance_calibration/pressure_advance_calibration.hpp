@@ -9,7 +9,7 @@
 /// the nozzle in. The head never leaves that lane, so that the sequences and whatever takes the head
 /// out of the cleaner afterwards find it where they expect it.
 ///
-/// Except for process_sample(), everything is to be called from the marlin task only.
+/// Except for process_sample() and result(), everything is to be called from the marlin task only.
 #pragma once
 
 #include <cstdint>
@@ -115,7 +115,7 @@ void run_requested(PhysicalToolIndex tool);
 /// @returns the calibrated pressure advance [s]
 std::expected<float, Failure> run_now(const Request &request);
 
-/// @returns the calibrated pressure advance of the tool [s], if there is one
+/// @returns the calibrated pressure advance of the tool [s], if there is one. Can be called from any task.
 std::optional<float> result(PhysicalToolIndex tool);
 
 /// Sets the pressure advance to the calibrated one of the picked tool.
