@@ -31,6 +31,7 @@
 #include <utils/atomic_circular_queue.hpp>
 #include <utils/string_builder.hpp>
 
+#include <option/has_indx.h>
 #include <option/has_pressure_advance_calibration.h>
 #include <option/has_wastebin_fill_tracking.h>
 
@@ -96,6 +97,14 @@ namespace {
 
     /// [g] The force has to change at least this much between the two feedrates
     constexpr float min_force_step = 10.0f;
+
+    /// [s] How old the force in a load cell sample is by its timestamp, which the head takes when its
+    /// ADC has a conversion ready. That conversion is an average over the 3.4 ms before: at the
+    /// oversampling ratio the head runs it with, the ADC filters with a sinc3 over 1024 periods of
+    /// its 3 MHz modulator and then averages 8 of the results. Half of that span is the delay.
+    /// What the load cell and its amplifier add to it is not known and not in here.
+    constexpr float load_cell_delay = 0.0017f;
+    static_assert(HAS_INDX(), "The load cell delay is the one of the INDX head");
 
     /// [s] How long to wait for the samples of a finished pattern to get here from the load cell
     constexpr int32_t sample_delivery_timeout_us = 300'000;
@@ -300,6 +309,7 @@ namespace {
             .e_start = e_start,
             .pressure_advance = pressure_advance,
             .min_force_step = min_force_step,
+            .force_delay = load_cell_delay,
             .curve = &response_curve,
         });
         const auto analyze_sample = [&](const Sample &sample) {
