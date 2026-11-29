@@ -69,6 +69,13 @@ void WastebinWatcher::account_ramming() {
     account(wastebin_volumes::RAMMING_RELATIVE_VOLUME);
 }
 
+void WastebinWatcher::account_extruded_filament(float length_mm) {
+    // A slicer purges 5 to 15 mm of filament into the blob of a tool change
+    static constexpr float pellet_filament_length_mm = 10;
+
+    account(std::max(length_mm, 0.f) / pellet_filament_length_mm);
+}
+
 void WastebinWatcher::account(float pellets) {
     if (pellets == 0.f) {
         return;

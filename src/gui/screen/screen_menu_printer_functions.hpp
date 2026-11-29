@@ -45,6 +45,7 @@ using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
 #endif
 #if HAS_PRESSURE_ADVANCE_CALIBRATION()
     MI_PRESSURE_ADVANCE_CALIBRATION,
+    MI_CALIBRATED_PRESSURE_ADVANCES,
 #endif
 
 // Bed related

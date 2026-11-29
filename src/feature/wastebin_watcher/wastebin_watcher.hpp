@@ -32,6 +32,9 @@ public:
     /// [Marlin thread only] Account for an auto retract ramming done over the bin.
     void account_ramming();
 
+    /// [Marlin thread only] Account for filament extruded into the bin outside of a nozzle cleaner sequence.
+    void account_extruded_filament(float length_mm);
+
     /// [Marlin thread only] G12: count one tool change of the print.
     void account_toolchange();
 

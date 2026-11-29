@@ -36,6 +36,11 @@
     #include <gui/menu_item/specific/menu_items_xbuddy_extension.hpp>
 #endif
 
+#include <option/has_pressure_advance_calibration.h>
+#if HAS_PRESSURE_ADVANCE_CALIBRATION()
+    #include <gui/menu_item/specific/menu_items_pressure_advance_calibration.hpp>
+#endif
+
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
     #include <gui/screen/screen_cancel_objects.hpp>
@@ -69,6 +74,9 @@ using ScreenMenuTune__ = ScreenMenu<EFooter::On, MI_RETURN,
     MI_FLOW_FACTOR,
 #if EXTRUDERS > 1
     MI_FLOW_FACTORS,
+#endif
+#if HAS_PRESSURE_ADVANCE_CALIBRATION()
+    MI_CALIBRATED_PRESSURE_ADVANCES_IF_ANY,
 #endif
 #if HAS_FILAMENT_SENSORS_MENU()
     MI_FILAMENT_SENSORS,
