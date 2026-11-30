@@ -206,6 +206,7 @@ jobs:
           - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle. Not yet tried on a printer with this version.
           - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
           - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C. Not yet verified on hardware.
+          - **Nozzle wipe temperature**: before the tool offset calibration, the nozzle is wiped at the preheat temperature of its filament and cooled down for the probing afterwards. Stock ${UPSTREAM_VERSION} wipes at 150 °C, where PC and PA can be too rigid to come off. Not yet verified on hardware.
           - **Automatic pressure advance, Core One INDX only**: the printer can measure the pressure advance of each tool with the load cell at the start of a print and use it in place of the one from the filament profile. Off by default. Tried on one printer with three filaments so far, where it came out within about 30 % of what printed line tests of the same speed looked best with.
           - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads. Not yet tried on a printer.
           - **Aux chamber light**: Settings > Lights has a switch for an LED strip wired to the GPIO board's first open-drain output. Not yet verified on hardware.
@@ -264,6 +265,16 @@ jobs:
           Stock ${UPSTREAM_VERSION} caps an INDX tool's target at 290 °C, below the 300 °C the INDX head itself accepts. This build raises the printer's limit to match the head, so the menus, filament presets and `M104`/`M109` can set up to 300 °C. A higher target is still lowered to 300 °C without a message. The printer stops with a MAXTEMP error if a nozzle reads above 315 °C instead of 305 °C, and the INDX head still shuts its heater off on its own above 330 °C.
 
           This has not been tested on a printer. Nobody has yet confirmed that a nozzle settles at 300 °C without overshooting into the MAXTEMP error, or checked the head's infrared temperature reading against a thermometer that high. Check this on your own printer before printing at 300 °C.
+
+          ### Nozzle wipe temperature
+
+          At the start of a print, the tool offset calibration purges each tool in the nozzle cleaner, wipes its nozzle and then probes the bed with it. Stock ${UPSTREAM_VERSION} cools the nozzle down to the temperature it probes at before the wipe: 150 °C, or the preheat temperature of the filament where that is lower. With a high-temperature filament such as PC or PA, what the purge leaves on the nozzle is rigid at 150 °C, and an owner has reported that the wipe does not take it off.
+
+          This build wipes at the preheat temperature of the filament instead: 170 °C for PLA, PETG, ASA and most others, 230 °C for PC, 260 °C for PA, 160 °C for PVA and BVOH, and whatever a filament of your own has as its preheat temperature. The nozzle then cools down to the same temperature as before, with the fan at full speed and still in the cleaner, so the bed is probed as cold as with stock. The wipe is never hotter than the filament prints at, and never colder than with stock. A tool without a filament type is wiped at 150 °C as before.
+
+          Each tool takes a little longer for it, as its nozzle settles at two temperatures instead of one. A `macros/nozzle_cleaner/deep_clean.gcode` of your own on the USB drive still takes the place of the wipe. The nozzle goes to the probing temperature after it, whatever temperature it has set.
+
+          This has not been tested on a printer. Whether PC and PA nozzles come out cleaner, how much time it adds, and whether a nozzle that cools down after the wipe grows a new skin is not known yet.
 
           ### Automatic pressure advance
 
