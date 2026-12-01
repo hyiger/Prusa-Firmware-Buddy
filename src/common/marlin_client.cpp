@@ -433,6 +433,12 @@ void set_pause_at_z(float z) {
 }
 #endif
 
+#if HAS_DELAYED_START()
+void set_print_start_delay_min(uint16_t minutes) {
+    return marlin_set_variable(marlin_vars().print_start_delay_min, minutes);
+}
+#endif
+
 #if HAS_BED_MESH_MAP()
 void read_bed_mesh(std::span<int16_t> target) {
     Request request;

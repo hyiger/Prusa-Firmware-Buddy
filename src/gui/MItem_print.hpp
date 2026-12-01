@@ -6,6 +6,7 @@
 #include <guiconfig/guiconfig.h>
 #include <option/has_indx.h>
 #include <option/has_layer_tracker.h>
+#include <option/has_delayed_start.h>
 #include <WindowItemFormatableLabel.hpp>
 
 /// Nozzle target temperature (adjustable spin)
@@ -98,6 +99,20 @@ class MI_PAUSE_AT_HEIGHT : private NumericInputConfigHolder, public WiSpin {
 
 public:
     MI_PAUSE_AT_HEIGHT();
+
+protected:
+    void OnClick() override;
+    void Loop() override;
+};
+#endif
+
+#if HAS_DELAYED_START()
+/// Makes the next print wait for the selected time before it starts (adjustable spin)
+class MI_PRINT_START_DELAY : public WiSpin {
+    constexpr static const char *label = N_("Print Start Delay");
+
+public:
+    MI_PRINT_START_DELAY();
 
 protected:
     void OnClick() override;

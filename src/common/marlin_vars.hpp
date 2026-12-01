@@ -20,6 +20,7 @@
 
 #include <option/has_cancel_object.h>
 #include <option/has_layer_tracker.h>
+#include <option/has_delayed_start.h>
 #include <option/has_mmu2.h>
 
 #if BOARD_IS_DWARF()
@@ -358,6 +359,9 @@ public:
     // 2B base types
     MarlinVariable<uint16_t> print_speed; // printing speed factor [%]
     MarlinVariable<uint16_t> job_id; // print job id incremented at every print start(for connect)
+#if HAS_DELAYED_START()
+    MarlinVariable<uint16_t> print_start_delay_min; ///< How long the next print waits before it starts [min], 0 = no waiting
+#endif
 #if HAS_LAYER_TRACKER()
     MarlinVariable<uint16_t> print_layer; ///< Number of the layer being printed, counted from 1. 0 = nothing printed yet
     MarlinVariable<uint16_t> pause_at_layer; ///< The print pauses before this layer starts, 0 = no such pause

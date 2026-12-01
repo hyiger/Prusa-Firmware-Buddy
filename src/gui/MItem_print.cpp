@@ -226,6 +226,41 @@ void MI_PAUSE_AT_HEIGHT::Loop() {
 }
 #endif
 
+#if HAS_DELAYED_START()
+/*****************************************************************************/
+// MI_PRINT_START_DELAY
+
+static constexpr NumericInputConfig print_start_delay_spin_config = {
+    .min_value = 0.5f,
+    .max_value = 24,
+    .step = 0.5f,
+    .special_value = 0,
+    .max_decimal_places = 1,
+    .unit = Unit::hour,
+};
+
+MI_PRINT_START_DELAY::MI_PRINT_START_DELAY()
+    : WiSpin(0, print_start_delay_spin_config, _(label)) {
+    Loop();
+}
+
+void MI_PRINT_START_DELAY::OnClick() {
+    marlin_client::set_print_start_delay_min(static_cast<uint16_t>(std::lround(value() * 60)));
+}
+
+void MI_PRINT_START_DELAY::Loop() {
+    WiSpin::Loop();
+
+    if (is_edited()) {
+        // Don't change the item under user's hands
+        return;
+    }
+
+    // The delay is for one print only, it goes back to off by itself
+    set_value(static_cast<float>(marlin_vars().print_start_delay_min) / 60);
+}
+#endif
+
 /*****************************************************************************/
 // MI_SPEED
 

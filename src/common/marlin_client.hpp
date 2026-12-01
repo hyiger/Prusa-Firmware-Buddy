@@ -7,6 +7,7 @@
 #include "client_response.hpp"
 #include <option/has_cancel_object.h>
 #include <option/has_layer_tracker.h>
+#include <option/has_delayed_start.h>
 #include <option/has_bed_mesh_map.h>
 #if HAS_BED_MESH_MAP()
     #include "marlin_server_request.hpp"
@@ -92,6 +93,11 @@ void set_pause_at_z(float z);
 #endif
 
 void do_babysteps_Z(float offs);
+
+#if HAS_DELAYED_START()
+/// Makes the next print wait \p minutes once it is confirmed and checked, before it starts. 0 cancels that.
+void set_print_start_delay_min(uint16_t minutes);
+#endif
 
 #if HAS_BED_MESH_MAP()
 inline constexpr size_t bed_mesh_columns = GRID_MAX_POINTS_X;

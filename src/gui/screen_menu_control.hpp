@@ -15,6 +15,8 @@
 #include <option/has_coldpull.h>
 #include <option/has_sheet_profiles.h>
 #include <option/has_bed_mesh_map.h>
+#include <option/has_delayed_start.h>
+#include "MItem_print.hpp"
 #if HAS_BED_MESH_MAP()
     #include <screen/screen_bed_mesh.hpp>
 #endif
@@ -34,6 +36,9 @@ using ScreenMenuControlSpec = ScreenMenu<EFooter::On,
     MI_RETURN,
 #if BUDDY_ENABLE_CONNECT()
     MI_SET_READY,
+#endif
+#if HAS_DELAYED_START()
+    MI_PRINT_START_DELAY,
 #endif
     MI_TEMPERATURE_AND_FANS,
     MI_AUTO_HOME,

@@ -37,6 +37,8 @@
 #if HAS_LAYER_TRACKER()
     #include <feature/layer_tracker/layer_tracker.hpp>
 #endif
+#include <option/has_delayed_start.h>
+#include <option/has_bed_mesh_map.h>
 #include <option/has_print_history.h>
 #if HAS_PRINT_HISTORY()
     #include <feature/print_history/print_history.hpp>
@@ -3766,6 +3768,10 @@ static void _server_update_vars() {
     marlin_vars().travel_acceleration = planner.settings.travel_acceleration;
     marlin_vars().max_printed_z = planner.max_printed_z;
 
+#if HAS_DELAYED_START()
+    marlin_vars().print_start_delay_min = PrintPreview::Instance().get_start_delay_min();
+#endif
+
 #if HAS_LAYER_TRACKER()
     {
         const auto &layers = buddy::layer_tracker().state();
@@ -4009,6 +4015,13 @@ static void _server_set_var(const Request &request) {
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().pause_at_z)) {
         marlin_vars().pause_at_z = request.set_variable.float_value;
         buddy::layer_tracker().set_pause_at_z(marlin_vars().pause_at_z);
+        return;
+    }
+#endif
+#if HAS_DELAYED_START()
+    if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().print_start_delay_min)) {
+        PrintPreview::Instance().set_start_delay_min(request.set_variable.uint32_value);
+        marlin_vars().print_start_delay_min = PrintPreview::Instance().get_start_delay_min();
         return;
     }
 #endif
