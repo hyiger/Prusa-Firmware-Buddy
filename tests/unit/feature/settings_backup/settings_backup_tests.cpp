@@ -1,0 +1,165 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include <feature/settings_backup/settings_backup_file.hpp>
+
+#include <cstring>
+#include <memory>
+#include <string>
+#include <vector>
+
+using namespace settings_backup;
+
+namespace {
+
+using FilePtr = std::unique_ptr<FILE, decltype([](FILE *file) { fclose(file); })>;
+
+struct Record {
+    uint16_t id;
+    std::vector<std::byte> data;
+
+    bool operator==(const Record &) const = default;
+};
+
+std::vector<std::byte> make_data(size_t size, uint8_t seed) {
+    std::vector<std::byte> data(size);
+    for (size_t i = 0; i < size; i++) {
+        data[i] = static_cast<std::byte>(seed + i);
+    }
+    return data;
+}
+
+const Info test_info {
+    .printer_type = 7,
+    .printer_version = 10,
+    .printer_subversion = 0,
+    .config_version = 12,
+    .firmware_version = { "8.0.3+50" },
+};
+
+const std::vector<Record> test_records {
+    { 0x0123, make_data(1, 1) },
+    { 0x3FFF, make_data(max_record_size, 2) },
+    { 0x0010, make_data(4, 3) },
+    { 0x0011, {} },
+};
+
+FilePtr write_backup(const std::vector<Record> &records) {
+    FilePtr file(tmpfile());
+    Writer writer(file.get());
+    writer.begin(test_info);
+    for (const auto &record : records) {
+        writer.write_record(record.id, record.data);
+    }
+    REQUIRE(writer.finish());
+    return file;
+}
+
+std::vector<Record> read_records(Reader &reader) {
+    std::vector<Record> result;
+    std::array<std::byte, max_record_size> buffer;
+    uint16_t id;
+    size_t size;
+    while (reader.next_record(id, buffer, size)) {
+        result.push_back({ id, { buffer.begin(), buffer.begin() + size } });
+    }
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("settings_backup: what is written is read back", "[settings_backup]") {
+    const auto file = write_backup(test_records);
+
+    Reader reader;
+    Info info;
+    REQUIRE(reader.open(file.get(), info) == Reader::OpenResult::ok);
+    CHECK(info.printer_type == test_info.printer_type);
+    CHECK(info.printer_version == test_info.printer_version);
+    CHECK(info.printer_subversion == test_info.printer_subversion);
+    CHECK(info.config_version == test_info.config_version);
+    CHECK(std::string(info.firmware_version.data()) == "8.0.3+50");
+
+    CHECK(read_records(reader) == test_records);
+}
+
+TEST_CASE("settings_backup: a backup without settings", "[settings_backup]") {
+    const auto file = write_backup({});
+
+    Reader reader;
+    Info info;
+    REQUIRE(reader.open(file.get(), info) == Reader::OpenResult::ok);
+    CHECK(read_records(reader).empty());
+}
+
+TEST_CASE("settings_backup: a record too big is refused", "[settings_backup]") {
+    FilePtr file(tmpfile());
+    Writer writer(file.get());
+    writer.begin(test_info);
+    writer.write_record(1, make_data(max_record_size + 1, 0));
+    CHECK_FALSE(writer.finish());
+}
+
+TEST_CASE("settings_backup: files that are not backups", "[settings_backup]") {
+    Reader reader;
+    Info info;
+    std::array<std::byte, max_record_size> buffer;
+    uint16_t id;
+    size_t size;
+
+    SECTION("empty file") {
+        FilePtr file(tmpfile());
+        CHECK(reader.open(file.get(), info) == Reader::OpenResult::not_a_backup);
+    }
+
+    SECTION("something else") {
+        FilePtr file(tmpfile());
+        for (int i = 0; i < 100; i++) {
+            fputs("G1 X10 Y10 E1\n", file.get());
+        }
+        CHECK(reader.open(file.get(), info) == Reader::OpenResult::not_a_backup);
+    }
+
+    SECTION("a format of the future") {
+        const auto file = write_backup(test_records);
+        fseek(file.get(), 8, SEEK_SET);
+        fputc(2, file.get());
+        CHECK(reader.open(file.get(), info) == Reader::OpenResult::not_a_backup);
+    }
+
+    // Nothing is read from a file that was not opened
+    CHECK_FALSE(reader.next_record(id, buffer, size));
+}
+
+TEST_CASE("settings_backup: damaged backups", "[settings_backup]") {
+    const auto file = write_backup(test_records);
+    fseek(file.get(), 0, SEEK_END);
+    const long file_size = ftell(file.get());
+
+    Reader reader;
+    Info info;
+
+    SECTION("a flipped bit anywhere behind the format version") {
+        for (long offset = 10; offset < file_size; offset += 37) {
+            fseek(file.get(), offset, SEEK_SET);
+            const int original = fgetc(file.get());
+            fseek(file.get(), offset, SEEK_SET);
+            fputc(original ^ 0x10, file.get());
+
+            CHECK(reader.open(file.get(), info) == Reader::OpenResult::corrupted);
+
+            fseek(file.get(), offset, SEEK_SET);
+            fputc(original, file.get());
+        }
+        CHECK(reader.open(file.get(), info) == Reader::OpenResult::ok);
+    }
+
+    SECTION("a cut off file") {
+        std::vector<char> content(file_size);
+        fseek(file.get(), 0, SEEK_SET);
+        REQUIRE(fread(content.data(), 1, content.size(), file.get()) == content.size());
+
+        FilePtr cut_file(tmpfile());
+        fwrite(content.data(), 1, content.size() - 20, cut_file.get());
+        CHECK(reader.open(cut_file.get(), info) == Reader::OpenResult::corrupted);
+    }
+}

@@ -580,6 +580,10 @@ set_feature_for_printers_master_board(HAS_PRINT_HISTORY "COREONE_INDX")
 # Installing a firmware file from the menu, and taking firmware files over PrusaLink. Not on the
 # other printers yet - untried there.
 set_feature_for_printers_master_board(HAS_FIRMWARE_INSTALL "COREONE_INDX")
+
+# Backup of the printer settings in a file on the USB drive, and restoring them from it. Not on the
+# other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_SETTINGS_BACKUP "COREONE_INDX")
 set(PRINTERS_WITH_SIDE_LEDS "XL" "COREONE" "COREONE_INDX" "COREONEL" "COREONEL_INDX")
 set(PRINTERS_WITH_TRANSLATIONS
     "COREONE"

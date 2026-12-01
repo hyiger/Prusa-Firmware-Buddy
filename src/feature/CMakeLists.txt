@@ -91,6 +91,10 @@ if(HAS_FIRMWARE_INSTALL)
   add_subdirectory(firmware_install)
 endif()
 
+if(HAS_SETTINGS_BACKUP)
+  add_subdirectory(settings_backup)
+endif()
+
 if(HAS_AUTO_RETRACT)
   add_subdirectory(auto_retract)
 endif()

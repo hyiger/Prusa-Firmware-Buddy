@@ -11,12 +11,20 @@
 #if HAS_FIRMWARE_INSTALL()
     #include <screen/screen_firmware_install.hpp>
 #endif
+#include <option/has_settings_backup.h>
+#if HAS_SETTINGS_BACKUP()
+    #include <gui/menu_item/specific/menu_items_settings_backup.hpp>
+#endif
 
 using ScreenMenuSystemBase = BasicScreenMenu<
     MI_SAVE_DUMP,
     MI_LOG_TO_TXT,
     MI_DEVHASH_IN_QR,
     MI_LOAD_SETTINGS,
+#if HAS_SETTINGS_BACKUP()
+    MI_SETTINGS_BACKUP,
+    MI_SETTINGS_RESTORE,
+#endif
 #if HAS_FIRMWARE_INSTALL()
     MI_FIRMWARE_INSTALL,
 #endif

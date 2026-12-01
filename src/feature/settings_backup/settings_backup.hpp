@@ -1,0 +1,45 @@
+/// @file
+#pragma once
+
+#include <cstdint>
+
+#include "settings_backup_file.hpp"
+
+/// Backup of the printer settings (the config store) in a file on the USB drive.
+///
+/// Everything is backed up but the items of the store that are handled in a way of their own.
+/// The backup only fits the printer model and the meaning of the settings it was made with.
+namespace settings_backup {
+
+inline constexpr const char *file_path = "/usb/settings_backup.bin";
+
+enum class CheckResult {
+    ok,
+
+    /// There is no backup on the USB drive
+    missing,
+
+    /// The file is not a backup or it is damaged
+    invalid,
+
+    /// The backup is of another printer model
+    other_printer,
+
+    /// The backup was made by a firmware whose settings mean something else
+    other_firmware,
+};
+
+/// Writes the settings to the backup file.
+/// \returns whether the backup has been written
+bool backup();
+
+/// Checks whether the backup file can be restored.
+/// \param info filled with what the backup is of, unless it is missing or invalid
+CheckResult check(Info &info);
+
+/// Replaces the settings with the ones from the backup file. Settings that are not in the backup go to their defaults.
+/// The backup has to pass \p check first. The printer is to be restarted afterwards.
+/// \returns number of the settings in the backup that this firmware does not have, which were skipped
+uint16_t restore();
+
+} // namespace settings_backup

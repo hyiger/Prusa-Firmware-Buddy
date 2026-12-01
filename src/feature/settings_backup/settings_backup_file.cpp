@@ -1,0 +1,165 @@
+#include "settings_backup_file.hpp"
+
+#include <algorithm>
+#include <cstring>
+
+#include <crc32.h>
+
+namespace settings_backup {
+
+namespace {
+
+    constexpr std::array<char, 8> magic { 'B', 'U', 'D', 'D', 'Y', 'C', 'F', 'G' };
+    constexpr uint16_t format_version = 1;
+
+    /// Identifier of the record that closes the list of records. Settings never get it, their identifiers have 14 bits.
+    constexpr uint16_t end_record_id = 0xFFFF;
+
+    constexpr size_t header_size = magic.size() + sizeof(format_version) + 4 + sizeof(Info::firmware_version);
+    constexpr size_t record_header_size = 4;
+    constexpr size_t crc_size = 4;
+
+    void put_u16(uint8_t *target, uint16_t value) {
+        target[0] = value & 0xFF;
+        target[1] = value >> 8;
+    }
+
+    uint16_t get_u16(const uint8_t *source) {
+        return static_cast<uint16_t>(source[0] | (source[1] << 8));
+    }
+
+} // namespace
+
+void Writer::write(const void *data, size_t size) {
+    crc_ = crc32_sw(static_cast<const uint8_t *>(data), size, crc_);
+    ok_ = ok_ && (fwrite(data, 1, size, file_) == size);
+}
+
+void Writer::begin(const Info &info) {
+    std::array<uint8_t, header_size> header;
+    uint8_t *pos = header.data();
+
+    memcpy(pos, magic.data(), magic.size());
+    pos += magic.size();
+    put_u16(pos, format_version);
+    pos += sizeof(format_version);
+    *pos++ = info.printer_type;
+    *pos++ = info.printer_version;
+    *pos++ = info.printer_subversion;
+    *pos++ = info.config_version;
+    memcpy(pos, info.firmware_version.data(), info.firmware_version.size());
+
+    write(header.data(), header.size());
+}
+
+void Writer::write_record(uint16_t id, std::span<const std::byte> data) {
+    if (data.size() > max_record_size) {
+        ok_ = false;
+        return;
+    }
+
+    std::array<uint8_t, record_header_size> header;
+    put_u16(header.data(), id);
+    put_u16(header.data() + 2, static_cast<uint16_t>(data.size()));
+
+    write(header.data(), header.size());
+    write(data.data(), data.size());
+}
+
+bool Writer::finish() {
+    write_record(end_record_id, {});
+
+    // The checksum itself is not a part of what it sums
+    const std::array<uint8_t, crc_size> crc {
+        static_cast<uint8_t>(crc_),
+        static_cast<uint8_t>(crc_ >> 8),
+        static_cast<uint8_t>(crc_ >> 16),
+        static_cast<uint8_t>(crc_ >> 24),
+    };
+    ok_ = ok_ && (fwrite(crc.data(), 1, crc.size(), file_) == crc.size());
+
+    return ok_ && (fflush(file_) == 0);
+}
+
+Reader::OpenResult Reader::open(FILE *file, Info &info) {
+    file_ = nullptr;
+
+    if (fseek(file, 0, SEEK_END) != 0) {
+        return OpenResult::not_a_backup;
+    }
+    const long file_size = ftell(file);
+    if (file_size < static_cast<long>(header_size + record_header_size + crc_size) || fseek(file, 0, SEEK_SET) != 0) {
+        return OpenResult::not_a_backup;
+    }
+
+    std::array<uint8_t, header_size> header;
+    if (fread(header.data(), 1, header.size(), file) != header.size()) {
+        return OpenResult::not_a_backup;
+    }
+
+    const uint8_t *pos = header.data();
+    if (memcmp(pos, magic.data(), magic.size()) != 0) {
+        return OpenResult::not_a_backup;
+    }
+    pos += magic.size();
+    if (get_u16(pos) != format_version) {
+        return OpenResult::not_a_backup;
+    }
+    pos += sizeof(format_version);
+    info.printer_type = *pos++;
+    info.printer_version = *pos++;
+    info.printer_subversion = *pos++;
+    info.config_version = *pos++;
+    memcpy(info.firmware_version.data(), pos, info.firmware_version.size());
+    info.firmware_version.back() = '\0';
+
+    // Checksum of everything but the checksum
+    uint32_t crc = crc32_sw(header.data(), header.size(), 0);
+    size_t remaining = file_size - header_size - crc_size;
+    std::array<uint8_t, 64> chunk;
+    while (remaining > 0) {
+        const size_t chunk_size = std::min(remaining, chunk.size());
+        if (fread(chunk.data(), 1, chunk_size, file) != chunk_size) {
+            return OpenResult::corrupted;
+        }
+        crc = crc32_sw(chunk.data(), chunk_size, crc);
+        remaining -= chunk_size;
+    }
+
+    std::array<uint8_t, crc_size> stored_crc;
+    if (fread(stored_crc.data(), 1, stored_crc.size(), file) != stored_crc.size()) {
+        return OpenResult::corrupted;
+    }
+    const uint32_t expected_crc = stored_crc[0] | (stored_crc[1] << 8) | (stored_crc[2] << 16) | (static_cast<uint32_t>(stored_crc[3]) << 24);
+    if (crc != expected_crc) {
+        return OpenResult::corrupted;
+    }
+
+    if (fseek(file, header_size, SEEK_SET) != 0) {
+        return OpenResult::corrupted;
+    }
+
+    file_ = file;
+    return OpenResult::ok;
+}
+
+bool Reader::next_record(uint16_t &id, std::span<std::byte> buffer, size_t &size) {
+    if (!file_) {
+        return false;
+    }
+
+    std::array<uint8_t, record_header_size> header;
+    if (fread(header.data(), 1, header.size(), file_) != header.size()) {
+        return false;
+    }
+
+    id = get_u16(header.data());
+    size = get_u16(header.data() + 2);
+    if (id == end_record_id || size > buffer.size()) {
+        return false;
+    }
+
+    return fread(buffer.data(), 1, size, file_) == size;
+}
+
+} // namespace settings_backup

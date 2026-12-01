@@ -25,3 +25,7 @@ endif()
 if(HAS_AUX_CHAMBER_LIGHT)
   target_sources(firmware PRIVATE menu_items_aux_chamber_light.cpp)
 endif()
+
+if(HAS_SETTINGS_BACKUP)
+  target_sources(firmware PRIVATE menu_items_settings_backup.cpp)
+endif()
