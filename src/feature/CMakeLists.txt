@@ -99,6 +99,10 @@ if(HAS_QUIET_HOURS)
   add_subdirectory(quiet_hours)
 endif()
 
+if(HAS_PRINT_TIME_CORRECTION)
+  add_subdirectory(print_time_correction)
+endif()
+
 if(HAS_AUTO_RETRACT)
   add_subdirectory(auto_retract)
 endif()

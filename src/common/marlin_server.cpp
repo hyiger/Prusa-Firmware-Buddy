@@ -39,6 +39,10 @@
 #endif
 #include <option/has_delayed_start.h>
 #include <option/has_bed_mesh_map.h>
+#include <option/has_print_time_correction.h>
+#if HAS_PRINT_TIME_CORRECTION()
+    #include <feature/print_time_correction/print_time_correction.hpp>
+#endif
 #include <option/has_print_history.h>
 #if HAS_PRINT_HISTORY()
     #include <feature/print_history/print_history.hpp>
@@ -397,6 +401,10 @@ namespace {
     };
 
     PrintState print_state;
+
+#if HAS_PRINT_TIME_CORRECTION()
+    buddy::PrintTimeCorrection print_time_correction;
+#endif
 
     enum class Pause_Type {
         Pause,
@@ -2459,6 +2467,9 @@ static void _server_print_loop(void) {
 #endif
         planner.max_printed_z = 0;
         print_state.unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
+#if HAS_PRINT_TIME_CORRECTION()
+        print_time_correction.reset();
+#endif
 #if HAS_LAYER_TRACKER()
         buddy::layer_tracker().reset();
 #endif
@@ -3738,18 +3749,31 @@ static void _server_update_vars() {
     const auto duration = marlin_vars().print_duration.get();
     const auto print_speed = marlin_vars().print_speed.get();
 
+#if HAS_PRINT_TIME_CORRECTION()
+    if (server.print_state == State::Printing && progress_data.percent_done.mIsActual(duration) && progress_data.time_to_end.mIsActual(duration)) {
+        print_time_correction.on_slicer_estimate(progress_data.time_to_end.mGetValue(), duration, print_speed);
+    }
+#endif
+
     const auto update_time_to = [&](const ClValidityValueSec &progress_data_value, MarlinVariable<uint32_t> &marlin_var) {
         uint32_t v = TIME_TO_END_INVALID;
         if (progress_data.percent_done.mIsActual(duration) && progress_data_value.mIsActual(duration)) {
             v = progress_data_value.mGetValue();
         }
 
-        if (print_speed == 100 || v == TIME_TO_END_INVALID) {
+        if (v == TIME_TO_END_INVALID) {
             marlin_var = v;
-        } else {
-            // multiply by 100 is safe, it limits time_to_end to ~21mil. seconds (248 days)
-            marlin_var = (v * 100) / print_speed;
+            return;
         }
+
+        if (print_speed != 100) {
+            // multiply by 100 is safe, it limits time_to_end to ~21mil. seconds (248 days)
+            v = (v * 100) / print_speed;
+        }
+#if HAS_PRINT_TIME_CORRECTION()
+        v = print_time_correction.correct(v);
+#endif
+        marlin_var = v;
     };
     update_time_to(progress_data.time_to_end, marlin_vars().time_to_end);
     update_time_to(progress_data.time_to_pause, marlin_vars().time_to_pause);

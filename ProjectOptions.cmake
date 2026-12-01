@@ -603,6 +603,10 @@ set_feature_for_printers_master_board(HAS_DISPLAY_SLEEP "COREONE_INDX")
 # Hours of the day during which the printer mutes its sounds and dims its lights. Not on the other
 # printers yet - untried there.
 set_feature_for_printers_master_board(HAS_QUIET_HOURS "COREONE_INDX")
+
+# Correcting the remaining time of a print by how the print keeps up with the estimate of the
+# slicer. Not on the other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_PRINT_TIME_CORRECTION "COREONE_INDX")
 set(PRINTERS_WITH_SIDE_LEDS "XL" "COREONE" "COREONE_INDX" "COREONEL" "COREONEL_INDX")
 set(PRINTERS_WITH_TRANSLATIONS
     "COREONE"
