@@ -206,6 +206,7 @@ jobs:
           - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle. Not yet tried on a printer with this version.
           - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
           - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C. Not yet verified on hardware.
+          - **Nozzle cleaning**: Control > Clean Nozzles heats the nozzles of the tools you select, one after another, to the temperature of the filament each had loaded last and wipes them in the nozzle cleaner. For nozzles of empty tools with bits of filament stuck to them. Not yet tried on a printer.
           - **Automatic pressure advance, Core One INDX only**: the printer can measure the pressure advance of each tool with the load cell at the start of a print and use it in place of the one from the filament profile. Off by default. Tried on one printer with three filaments so far, where it came out within about 30 % of what printed line tests of the same speed looked best with.
           - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads. Not yet tried on a printer.
           - **Aux chamber light**: Settings > Lights has a switch for an LED strip wired to the GPIO board's first open-drain output. Not yet verified on hardware.
@@ -264,6 +265,20 @@ jobs:
           Stock ${UPSTREAM_VERSION} caps an INDX tool's target at 290 °C, below the 300 °C the INDX head itself accepts. This build raises the printer's limit to match the head, so the menus, filament presets and `M104`/`M109` can set up to 300 °C. A higher target is still lowered to 300 °C without a message. The printer stops with a MAXTEMP error if a nozzle reads above 315 °C instead of 305 °C, and the INDX head still shuts its heater off on its own above 330 °C.
 
           This has not been tested on a printer. Nobody has yet confirmed that a nozzle settles at 300 °C without overshooting into the MAXTEMP error, or checked the head's infrared temperature reading against a thermometer that high. Check this on your own printer before printing at 300 °C.
+
+          ### Nozzle cleaning
+
+          Control > Clean Nozzles cleans nozzles that have bits of filament stuck to them, such as those of tools that were unloaded and have sat in their docks since. The screen lists the tools, each with a filament and the temperature of its nozzle for the wipe. Switch on the tools to clean, one, some or all of them with All Tools, and pick Clean Selected Nozzles at the end of the list.
+
+          One after another, the printer picks each selected tool up, moves it over the wastebin, heats its nozzle and wipes it with the long wipe of the tool offset calibration, `deep_clean`. Its heater goes off after the wipe, and the last tool is put back into its dock. No filament is moved, so a loaded tool stays loaded and an empty one empty. The screen shows "Waiting for hotend" and "Nozzle cleaning" meanwhile.
+
+          The temperature is the nozzle temperature of the filament loaded in the tool. For an empty tool, it is that of the filament that was unloaded from it, which the printer remembers until the nozzle diameter or the kind of nozzle of the tool is changed. A tool the printer has no filament for is listed as Unknown, and the printer asks before it cleans such a tool at 250 °C.
+
+          `M1970` does the same from G-code: `M1970 T2` cleans the nozzle of the third tool, and `M1970 F255` those of all eight, with `F` as a bitset of the tools. `S` sets one temperature for all of them. It does nothing during a print, or before the nozzle cleaner is calibrated, which the menu offers to do first.
+
+          Once started, it runs to its end: there is no button to stop it. If the printer can't pick up a tool, it shows a Tool Not Picked warning and leaves out the tools that remain. If it stops for another reason, such as a tool that does not come off the head at its dock, the screen says which tool is still on the head. A run started with `M1970` from elsewhere shows only the warning.
+
+          This has not been tested on a printer yet. Whether the wipe takes everything off at the printing temperature, and how long a tool takes, is not known.
 
           ### Automatic pressure advance
 
