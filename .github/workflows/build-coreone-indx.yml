@@ -199,30 +199,57 @@ jobs:
           envsubst '${BASE_VERSION} ${UPSTREAM_VERSION} ${VERSION} ${GITHUB_SHA}' > notes.md <<'EOF'
           Unsigned custom firmware for the **Prusa Core One INDX only**, built from `${GITHUB_SHA}`.
 
-          It is Prusa's official [${UPSTREAM_VERSION}](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v${UPSTREAM_VERSION}) with these additions:
+          It is Prusa's official [${UPSTREAM_VERSION}](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v${UPSTREAM_VERSION}) with the additions below. The printer shows its version as `${VERSION}`, so it can be told apart from Prusa's build. Prusa Connect is the exception, see Fixes below.
+
+          ## Additions
+
+          ### Filament
 
           - **Filament slots**: each tool records the vendor and color of its filament, picked while loading the way an AMS does it. PrusaSlicer Filament Edition reads them over PrusaLink.
-          - **Autoload into any tool**: pushing filament into the sensor of an empty tool loads that tool, picking it up from its dock. Not yet verified on hardware.
-          - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle. Not yet tried on a printer with this version.
-          - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
-          - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C. Not yet verified on hardware.
-          - **Nozzle wipe temperature**: before the tool offset calibration, the nozzle is wiped at the preheat temperature of its filament and cooled down for the probing afterwards. Stock ${UPSTREAM_VERSION} wipes at 150 °C, where PC and PA can be too rigid to come off. Not yet verified on hardware.
-          - **Nozzle cleaning**: Control > Clean Nozzles heats the nozzles of the tools you select, one after another, to the temperature of the filament each had loaded last and wipes them in the nozzle cleaner. For nozzles of empty tools with bits of filament stuck to them. Not yet tried on a printer.
-          - **Automatic pressure advance, Core One INDX only**: the printer can measure the pressure advance of each tool with the load cell at the start of a print and use it in place of the one from the filament profile. Off by default. Tried on one printer with three filaments so far, where it came out within about 30 % of what printed line tests of the same speed looked best with.
-          - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads. Not yet tried on a printer.
-          - **Aux chamber light**: Settings > Lights has a switch for an LED strip wired to the GPIO board's first open-drain output. Not yet verified on hardware.
-          - **Per-tool G-code metadata**: the printer reads the filament lengths, weights and colors of all eight tools from a G-code file. Stock ${UPSTREAM_VERSION} lost those of the last tools.
-          - **Layer counter and pause at a layer**: the print screen shows the layer being printed, and Tune has Pause at Layer and Pause at Height. Not yet tried on a printer.
-          - **Print history**: Info > Print History lists the last prints with their printing time and filament, and prints a file again. Not yet tried on a printer.
-          - **Firmware from the menu**: Settings > System > Install Firmware installs a firmware file that is on the USB drive, and PrusaLink takes firmware files, so the drive can stay in the printer. Not yet tried on a printer.
-          - **Settings backup**: Settings > System > Back Up Settings and Restore Settings keep the printer's settings and calibrations in a file on the USB drive. Not yet tried on a printer.
-          - **Bed mesh map**: Control > Bed Mesh Map draws what the last bed leveling measured. Not yet tried on a printer.
-          - **Delayed start**: Control > Print Start Delay makes the next print start up to 24 hours after it is confirmed. Not yet tried on a printer.
-          - **Macros**: Control > Macros runs G-code files from the `macros` folder of the USB drive. Not yet tried on a printer.
-          - **Display sleep and quiet hours**: the display can turn off when the printer is left alone, and sounds and lights can be turned down for a part of the day. Both are off by default. Not yet tried on a printer.
-          - **Remaining time**: the remaining time of a print is corrected by how the print has kept up with the slicer's estimate so far. Not yet tried on a printer.
+          - **Autoload into any tool**: pushing filament into the sensor of an empty tool loads that tool, picking it up from its dock.
 
-          The printer shows its version as `${VERSION}`, so it can be told apart from Prusa's build. Prusa Connect is the exception, see below.
+          ### Nozzles and calibration
+
+          - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle.
+          - **Nozzle cleaning**: Control > Clean Nozzles heats the nozzles of the tools you select, one after another, to the temperature of the filament each had loaded last and wipes them in the nozzle cleaner. For nozzles of empty tools with bits of filament stuck to them.
+          - **Nozzle wipe temperature**: before the tool offset calibration, the nozzle is wiped at the preheat temperature of its filament and cooled down for the probing afterwards. Stock ${UPSTREAM_VERSION} wipes at 150 °C, where PC and PA can be too rigid to come off.
+          - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C.
+          - **Automatic pressure advance, Core One INDX only**: the printer can measure the pressure advance of each tool with the load cell at the start of a print and use it in place of the one from the filament profile. Off by default. Tried on one printer with three filaments so far, where it came out within about 30 % of what printed line tests of the same speed looked best with.
+
+          ### Printing
+
+          - **Layer counter and pause at a layer**: the print screen shows the layer being printed, and Tune has Pause at Layer and Pause at Height.
+          - **Remaining time**: the remaining time of a print is corrected by how the print has kept up with the slicer's estimate so far.
+          - **Delayed start**: Control > Print Start Delay makes the next print start up to 24 hours after it is confirmed.
+          - **Print history**: Info > Print History lists the last prints with their printing time and filament, and prints a file again.
+          - **Bed mesh map**: Control > Bed Mesh Map draws what the last bed leveling measured.
+
+          ### Display and lights
+
+          - **Display sleep and quiet hours**: the display can turn off when the printer is left alone, and sounds and lights can be turned down for a part of the day. Both are off by default.
+          - **Aux chamber light**: Settings > Lights has a switch for an LED strip wired to the GPIO board's first open-drain output.
+
+          ### USB drive and system
+
+          - **Firmware from the menu**: Settings > System > Install Firmware installs a firmware file that is on the USB drive, and PrusaLink takes firmware files, so the drive can stay in the printer.
+          - **Settings backup**: Settings > System > Back Up Settings and Restore Settings keep the printer's settings and calibrations in a file on the USB drive.
+          - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads.
+          - **Macros**: Control > Macros runs G-code files from the `macros` folder of the USB drive.
+
+          ### Fixes
+
+          - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
+          - **Per-tool G-code metadata**: the printer reads the filament lengths, weights and colors of all eight tools from a G-code file. Stock ${UPSTREAM_VERSION} lost those of the last tools.
+
+          ## Flashing
+
+          Requires a printer with the appendix broken, as the build is unsigned.
+
+          Flash `coreone_indx_${VERSION}.bbf` from a USB drive, the same way as a stock firmware update. From a build that has it, Settings > System > Install Firmware does the same without a restart by hand.
+
+          Do not flash this on a non-INDX Core One. Both variants report `PRINTER_TYPE 7` and share a bootloader, so nothing will stop you.
+
+          ## Filament
 
           ### Filament slots
 
@@ -246,6 +273,8 @@ jobs:
 
           This has not been tested on a printer yet.
 
+          ## Nozzles and calibration
+
           ### Cold pull
 
           Control > Cold Pull runs a guided cold pull on one tool, to clear a partly clogged nozzle. Stock ${UPSTREAM_VERSION} leaves the cold pull out on the INDX. This one follows the [INDX Cold Pull](https://hyiger.github.io/indx-cold-pull/) procedure, with its prompts on the printer's screen:
@@ -264,28 +293,6 @@ jobs:
 
           This is the cold pull of 6.9.2-hy.5, carried over to ${UPSTREAM_VERSION}. It has not been run on a printer with this version yet.
 
-          ### Prusa Connect
-
-          Prusa Connect has turned off file transfer for firmware versions it does not recognize, such as one with a prerelease tag like `${VERSION}`. Uploads then failed with "The current printer firmware version do not support binary gcodes", and Connect marked the firmware as unsupported. This build reports the plain `${BASE_VERSION}` to Connect, without the prerelease tag or build number, so Connect shows `${BASE_VERSION}`. The printer's screens, PrusaLink and M115 still report `${VERSION}`, and M115, PrusaLink and Version Info add the build number after a `+`.
-
-          Connect may offer a newer stock firmware as an update. Installing it replaces this build.
-
-          ### Nozzle temperature
-
-          Stock ${UPSTREAM_VERSION} caps an INDX tool's target at 290 °C, below the 300 °C the INDX head itself accepts. This build raises the printer's limit to match the head, so the menus, filament presets and `M104`/`M109` can set up to 300 °C. A higher target is still lowered to 300 °C without a message. The printer stops with a MAXTEMP error if a nozzle reads above 315 °C instead of 305 °C, and the INDX head still shuts its heater off on its own above 330 °C.
-
-          This has not been tested on a printer. Nobody has yet confirmed that a nozzle settles at 300 °C without overshooting into the MAXTEMP error, or checked the head's infrared temperature reading against a thermometer that high. Check this on your own printer before printing at 300 °C.
-
-          ### Nozzle wipe temperature
-
-          At the start of a print, the tool offset calibration purges each tool in the nozzle cleaner, wipes its nozzle and then probes the bed with it. Stock ${UPSTREAM_VERSION} cools the nozzle down to the temperature it probes at before the wipe: 150 °C, or the preheat temperature of the filament where that is lower. With a high-temperature filament such as PC or PA, what the purge leaves on the nozzle is rigid at 150 °C, and an owner has reported that the wipe does not take it off.
-
-          This build wipes at the preheat temperature of the filament instead: 170 °C for PLA, PETG, ASA and most others, 230 °C for PC, 260 °C for PA, 160 °C for PVA and BVOH, and whatever a filament of your own has as its preheat temperature. The nozzle then cools down to the same temperature as before, with the fan at full speed and still in the cleaner, so the bed is probed as cold as with stock. The wipe is never hotter than the filament prints at, and never colder than with stock. A tool without a filament type is wiped at 150 °C as before.
-
-          Each tool takes a little longer for it, as its nozzle settles at two temperatures instead of one. A `macros/nozzle_cleaner/deep_clean.gcode` of your own on the USB drive still takes the place of the wipe. The nozzle goes to the probing temperature after it, whatever temperature it has set.
-
-          This has not been tested on a printer. Whether PC and PA nozzles come out cleaner, how much time it adds, and whether a nozzle that cools down after the wipe grows a new skin is not known yet.
-
           ### Nozzle cleaning
 
           Control > Clean Nozzles cleans nozzles that have bits of filament stuck to them, such as those of tools that were unloaded and have sat in their docks since. The screen lists the tools, each with a filament and the temperature of its nozzle for the wipe. Switch on the tools to clean, one, some or all of them with All Tools, and pick Clean Selected Nozzles at the end of the list.
@@ -299,6 +306,22 @@ jobs:
           Once started, it runs to its end: there is no button to stop it. If the printer can't pick up a tool, it shows a Tool Not Picked warning and leaves out the tools that remain. If it stops for another reason, such as a tool that does not come off the head at its dock, the screen says which tool is still on the head. A run started with `M1970` from elsewhere shows only the warning.
 
           This has not been tested on a printer yet. Whether the wipe takes everything off at the printing temperature, and how long a tool takes, is not known.
+
+          ### Nozzle wipe temperature
+
+          At the start of a print, the tool offset calibration purges each tool in the nozzle cleaner, wipes its nozzle and then probes the bed with it. Stock ${UPSTREAM_VERSION} cools the nozzle down to the temperature it probes at before the wipe: 150 °C, or the preheat temperature of the filament where that is lower. With a high-temperature filament such as PC or PA, what the purge leaves on the nozzle is rigid at 150 °C, and an owner has reported that the wipe does not take it off.
+
+          This build wipes at the preheat temperature of the filament instead: 170 °C for PLA, PETG, ASA and most others, 230 °C for PC, 260 °C for PA, 160 °C for PVA and BVOH, and whatever a filament of your own has as its preheat temperature. The nozzle then cools down to the same temperature as before, with the fan at full speed and still in the cleaner, so the bed is probed as cold as with stock. The wipe is never hotter than the filament prints at, and never colder than with stock. A tool without a filament type is wiped at 150 °C as before.
+
+          Each tool takes a little longer for it, as its nozzle settles at two temperatures instead of one. A `macros/nozzle_cleaner/deep_clean.gcode` of your own on the USB drive still takes the place of the wipe. The nozzle goes to the probing temperature after it, whatever temperature it has set.
+
+          This has not been tested on a printer. Whether PC and PA nozzles come out cleaner, how much time it adds, and whether a nozzle that cools down after the wipe grows a new skin is not known yet.
+
+          ### Nozzle temperature
+
+          Stock ${UPSTREAM_VERSION} caps an INDX tool's target at 290 °C, below the 300 °C the INDX head itself accepts. This build raises the printer's limit to match the head, so the menus, filament presets and `M104`/`M109` can set up to 300 °C. A higher target is still lowered to 300 °C without a message. The printer stops with a MAXTEMP error if a nozzle reads above 315 °C instead of 305 °C, and the INDX head still shuts its heater off on its own above 330 °C.
+
+          This has not been tested on a printer. Nobody has yet confirmed that a nozzle settles at 300 °C without overshooting into the MAXTEMP error, or checked the head's infrared temperature reading against a thermometer that high. Check this on your own printer before printing at 300 °C.
 
           ### Automatic pressure advance
 
@@ -325,25 +348,7 @@ jobs:
 
           A measurement now makes up for the load cell readings being 1.7 ms old by the time they are stamped, which is the delay of the filter in the load cell's converter. Results come out about 0.002 lower for it than the numbers above, which were measured without it.
 
-          ### Formatting the USB drive
-
-          Settings > System > Format USB Drive erases the drive that is in the printer and makes a single FAT32 volume of all of it, or of its first 2.2 TB on a larger drive, after asking. That is the file system the printer reads, so it also takes a drive the printer turns down with "Unknown file system", such as one that came formatted as exFAT, and a drive above 32 GB, which Windows does not offer to format as FAT32.
-
-          It is a quick format: the file system is made anew and the old data is not overwritten. The printer writes about 8 MB for a 32 GB drive and 64 MB for a 256 GB one, over a USB port that passes 1 MB a second at the most, so count with ten seconds or so for the first and more than a minute for the second. The screen shows "Formatting USB drive" until it is done; leave the drive in until then. A format that is cut short, by a drive pulled out or one that stops taking writes, leaves the drive with no file system at all, never with the old one half overwritten: the printer then shows it as empty, says "Unknown file system" once something opens a file on it, and formatting it again puts it right.
-
-          The printer refuses while it prints, while a file is being transferred and while Save Logs To File is on. A print or a transfer that Prusa Connect or PrusaLink starts while the drive is being formatted is turned down. A drive smaller than about 38 MB is too small for FAT32: the printer says so and leaves it as it is.
-
-          This has been checked on a computer only, with the printer's own file system code formatting drive images from 40 MB to 1 TB that `fsck` then found no fault with, and being cut short after each of its writes in turn. It has not been run on a printer yet.
-
-          ### Aux chamber light
-
-          Settings > Lights, also reachable from Tune during a print, has an Aux Chamber Light switch for an LED strip wired to the first open-drain output of the GPIO board, which is pin 0 of the board's IO expander. The switch sends `M262 P0 B0` and then `M264 P0 B1` or `M264 P0 B0`, the commands start and end G-code can use for the same strip, and it follows what such G-code sets. During a print the switch spins until the printer gets to the command, after the one it is running. The printer keeps the state across restarts. The switch is hidden when the GPIO board does not answer at startup.
-
-          This has not been tested on a printer yet.
-
-          ### Per-tool G-code metadata
-
-          The slicer writes the filament lengths of all tools on one line of the G-code file, their weights on another and their colors on a third. Stock ${UPSTREAM_VERSION} reads only the first 80 characters of a line. With eight tools the colors are always longer than that, the lengths once the tools use more than about a meter each, and the weights once they use about 100 g each. The last tools then had no value, or one cut in the middle that read as a different number, and a tool left without its weight counted as unused on the tool mapping screen and in the filament checks. This build reads the whole line.
+          ## Printing
 
           ### Layer counter and pause at a layer
 
@@ -361,6 +366,22 @@ jobs:
 
           This has not been run on a printer. The counting has unit tests. The pause in front of a move, where the printer skips the move and reads it from the file again on resume, has been checked by reading the code only.
 
+          ### Remaining time
+
+          The remaining time and the end time come from the slicer, scaled by the print speed. This build also corrects them by how the print has gone so far: each time the slicer's estimate goes down by a minute, the printer compares that minute with the time that really went by. A print that takes 12 minutes for every 10 the slicer planned gets its remaining time raised by a fifth. The correction comes in over the first ten minutes of printing and follows the print from then on. Heating up, filament changes and pauses are left out of it.
+
+          It helps where the slicer is off the same way throughout, such as with tool changes that take longer than the profile says. Prusa Connect and PrusaLink show the corrected time. There is no setting for it.
+
+          This has not been run on a printer. The correction has unit tests.
+
+          ### Delayed start
+
+          Control > Print Start Delay sets a delay from half an hour to 24 hours. Start the print as usual afterwards, from the printer, PrusaLink or Prusa Connect: it goes through the preview, its questions and the filament mapping right away, and then waits on a screen that counts down, with Print to start now and Abort to give up. The delay applies to that one print and goes back to Off.
+
+          The nozzles and the bed are turned off for the wait and heat up when the print starts. The delay is counted by the printer's own clock, so it works without the network. A power cut during the wait loses the print, there is nothing to resume yet.
+
+          This has not been run on a printer.
+
           ### Print history
 
           Every print from a file is added to `print_history.tsv` on the USB drive when it ends: when it ended, how long it printed without the pauses, how much filament it extruded, whether it finished or was stopped, and which file it was. The file is plain text with tabs between the columns, so a spreadsheet opens it. The printer only ever adds lines to it. Delete it to start over.
@@ -371,28 +392,6 @@ jobs:
 
           This has not been run on a printer. Writing and reading the file have unit tests.
 
-          ### Firmware from the menu
-
-          Settings > System > Install Firmware lists the firmware files (`.bbf`) in the top folder of the USB drive, each with the version it holds. Pick one and confirm, and the printer restarts and installs it, without the drive having to come out and without a question in the bootloader. An older version installs the same way.
-
-          PrusaLink now takes `.bbf` files, where stock ${UPSTREAM_VERSION} refuses them as "Not a GCODE". Upload `coreone_indx_${VERSION}.bbf` to the top folder of the drive, and the home screen offers to go to the list. From a command line, that is a `PUT` to `/api/v1/files/usb/<name>.bbf` like for a G-code file. The printer also tells the PrusaLink web page that `.bbf` can be uploaded. Whether the page then offers the file type in its upload dialog has not been tried.
-
-          The printer does not look for new versions and does not download them. Its encrypted connections are built for Prusa Connect only.
-
-          The list does not tell a Core One firmware from a Core One INDX one, see Flashing below.
-
-          This has not been run on a printer.
-
-          ### Settings backup
-
-          Settings > System > Back Up Settings writes the settings of the printer to `settings_backup.bin` on the USB drive: everything the printer remembers that is not at its default, including calibrations, selftest results, filament slots, user filaments, statistics and the network setup. **The file holds the Wi-Fi password and the Prusa Connect token**, so treat it like those.
-
-          Restore Settings puts the settings back as they were when the backup was made, and restarts the printer. Settings that were at their default then go back to it. The printer refuses a backup that is damaged, that is from another printer model, or that was made by a firmware whose settings mean something else, and says which. A backup made by another build of this firmware restores as long as the two store the settings the same way. Single settings that one of them does not have are skipped, and the printer says how many.
-
-          Use it before a factory reset, or before trying a firmware you might go back from. It is not for copying the setup to a second printer: the calibrations in it belong to the printer they were measured on.
-
-          This has not been run on a printer. The file format has unit tests, including that damaged files are refused. Reading the settings out of the printer and writing them back has been checked by reading the code only.
-
           ### Bed mesh map
 
           Control > Bed Mesh Map shows what the last bed leveling measured, as seen from above with the front of the bed at the bottom: a cell for each point of the mesh, blue where the bed is low, green where it is at its average height and red where it is high. The highest and the lowest point and the difference between them are written next to it. The colors cover at least 0.1 mm to either side of the average, so that a flat bed looks flat.
@@ -401,21 +400,7 @@ jobs:
 
           This has not been run on a printer.
 
-          ### Delayed start
-
-          Control > Print Start Delay sets a delay from half an hour to 24 hours. Start the print as usual afterwards, from the printer, PrusaLink or Prusa Connect: it goes through the preview, its questions and the filament mapping right away, and then waits on a screen that counts down, with Print to start now and Abort to give up. The delay applies to that one print and goes back to Off.
-
-          The nozzles and the bed are turned off for the wait and heat up when the print starts. The delay is counted by the printer's own clock, so it works without the network. A power cut during the wait loses the print, there is nothing to resume yet.
-
-          This has not been run on a printer.
-
-          ### Macros
-
-          Control > Macros lists the `.gcode` files in the `macros` folder of the USB drive, up to 16 of them, by their names. Picking one asks for a confirmation and runs it at once, with no preview and no print job. Use it for what you would otherwise type into a terminal: a preheat, a move to a service position, a light.
-
-          A macro can hold about 1 kB of G-code, not counting comments, and its name can be 31 characters long. A longer file does not run, and nothing on the screen says so. The menu is in Control, so it is not reachable during a print.
-
-          This has not been run on a printer.
+          ## Display and lights
 
           ### Display sleep and quiet hours
 
@@ -431,21 +416,65 @@ jobs:
 
           This has not been run on a printer. The backlight is switched in two ways at once, as the display has had two kinds of backlight control. Whether one of them turns the backlight of your display all the way off is not known.
 
-          ### Remaining time
+          ### Aux chamber light
 
-          The remaining time and the end time come from the slicer, scaled by the print speed. This build also corrects them by how the print has gone so far: each time the slicer's estimate goes down by a minute, the printer compares that minute with the time that really went by. A print that takes 12 minutes for every 10 the slicer planned gets its remaining time raised by a fifth. The correction comes in over the first ten minutes of printing and follows the print from then on. Heating up, filament changes and pauses are left out of it.
+          Settings > Lights, also reachable from Tune during a print, has an Aux Chamber Light switch for an LED strip wired to the first open-drain output of the GPIO board, which is pin 0 of the board's IO expander. The switch sends `M262 P0 B0` and then `M264 P0 B1` or `M264 P0 B0`, the commands start and end G-code can use for the same strip, and it follows what such G-code sets. During a print the switch spins until the printer gets to the command, after the one it is running. The printer keeps the state across restarts. The switch is hidden when the GPIO board does not answer at startup.
 
-          It helps where the slicer is off the same way throughout, such as with tool changes that take longer than the profile says. Prusa Connect and PrusaLink show the corrected time. There is no setting for it.
+          This has not been tested on a printer yet.
 
-          This has not been run on a printer. The correction has unit tests.
+          ## USB drive and system
 
-          ### Flashing
+          ### Firmware from the menu
 
-          Requires a printer with the appendix broken, as the build is unsigned.
+          Settings > System > Install Firmware lists the firmware files (`.bbf`) in the top folder of the USB drive, each with the version it holds. Pick one and confirm, and the printer restarts and installs it, without the drive having to come out and without a question in the bootloader. An older version installs the same way.
 
-          Flash `coreone_indx_${VERSION}.bbf` from a USB drive, the same way as a stock firmware update. From a build that has it, Settings > System > Install Firmware does the same without a restart by hand.
+          PrusaLink now takes `.bbf` files, where stock ${UPSTREAM_VERSION} refuses them as "Not a GCODE". Upload `coreone_indx_${VERSION}.bbf` to the top folder of the drive, and the home screen offers to go to the list. From a command line, that is a `PUT` to `/api/v1/files/usb/<name>.bbf` like for a G-code file. The printer also tells the PrusaLink web page that `.bbf` can be uploaded. Whether the page then offers the file type in its upload dialog has not been tried.
 
-          Do not flash this on a non-INDX Core One. Both variants report `PRINTER_TYPE 7` and share a bootloader, so nothing will stop you.
+          The printer does not look for new versions and does not download them. Its encrypted connections are built for Prusa Connect only.
+
+          The list does not tell a Core One firmware from a Core One INDX one, see Flashing above.
+
+          This has not been run on a printer.
+
+          ### Settings backup
+
+          Settings > System > Back Up Settings writes the settings of the printer to `settings_backup.bin` on the USB drive: everything the printer remembers that is not at its default, including calibrations, selftest results, filament slots, user filaments, statistics and the network setup. **The file holds the Wi-Fi password and the Prusa Connect token**, so treat it like those.
+
+          Restore Settings puts the settings back as they were when the backup was made, and restarts the printer. Settings that were at their default then go back to it. The printer refuses a backup that is damaged, that is from another printer model, or that was made by a firmware whose settings mean something else, and says which. A backup made by another build of this firmware restores as long as the two store the settings the same way. Single settings that one of them does not have are skipped, and the printer says how many.
+
+          Use it before a factory reset, or before trying a firmware you might go back from. It is not for copying the setup to a second printer: the calibrations in it belong to the printer they were measured on.
+
+          This has not been run on a printer. The file format has unit tests, including that damaged files are refused. Reading the settings out of the printer and writing them back has been checked by reading the code only.
+
+          ### Formatting the USB drive
+
+          Settings > System > Format USB Drive erases the drive that is in the printer and makes a single FAT32 volume of all of it, or of its first 2.2 TB on a larger drive, after asking. That is the file system the printer reads, so it also takes a drive the printer turns down with "Unknown file system", such as one that came formatted as exFAT, and a drive above 32 GB, which Windows does not offer to format as FAT32.
+
+          It is a quick format: the file system is made anew and the old data is not overwritten. The printer writes about 8 MB for a 32 GB drive and 64 MB for a 256 GB one, over a USB port that passes 1 MB a second at the most, so count with ten seconds or so for the first and more than a minute for the second. The screen shows "Formatting USB drive" until it is done; leave the drive in until then. A format that is cut short, by a drive pulled out or one that stops taking writes, leaves the drive with no file system at all, never with the old one half overwritten: the printer then shows it as empty, says "Unknown file system" once something opens a file on it, and formatting it again puts it right.
+
+          The printer refuses while it prints, while a file is being transferred and while Save Logs To File is on. A print or a transfer that Prusa Connect or PrusaLink starts while the drive is being formatted is turned down. A drive smaller than about 38 MB is too small for FAT32: the printer says so and leaves it as it is.
+
+          This has been checked on a computer only, with the printer's own file system code formatting drive images from 40 MB to 1 TB that `fsck` then found no fault with, and being cut short after each of its writes in turn. It has not been run on a printer yet.
+
+          ### Macros
+
+          Control > Macros lists the `.gcode` files in the `macros` folder of the USB drive, up to 16 of them, by their names. Picking one asks for a confirmation and runs it at once, with no preview and no print job. Use it for what you would otherwise type into a terminal: a preheat, a move to a service position, a light.
+
+          A macro can hold about 1 kB of G-code, not counting comments, and its name can be 31 characters long. A longer file does not run, and nothing on the screen says so. The menu is in Control, so it is not reachable during a print.
+
+          This has not been run on a printer.
+
+          ## Fixes
+
+          ### Prusa Connect
+
+          Prusa Connect has turned off file transfer for firmware versions it does not recognize, such as one with a prerelease tag like `${VERSION}`. Uploads then failed with "The current printer firmware version do not support binary gcodes", and Connect marked the firmware as unsupported. This build reports the plain `${BASE_VERSION}` to Connect, without the prerelease tag or build number, so Connect shows `${BASE_VERSION}`. The printer's screens, PrusaLink and M115 still report `${VERSION}`, and M115, PrusaLink and Version Info add the build number after a `+`.
+
+          Connect may offer a newer stock firmware as an update. Installing it replaces this build.
+
+          ### Per-tool G-code metadata
+
+          The slicer writes the filament lengths of all tools on one line of the G-code file, their weights on another and their colors on a third. Stock ${UPSTREAM_VERSION} reads only the first 80 characters of a line. With eight tools the colors are always longer than that, the lengths once the tools use more than about a meter each, and the weights once they use about 100 g each. The last tools then had no value, or one cut in the middle that read as a different number, and a tool left without its weight counted as unused on the tool mapping screen and in the filament checks. This build reads the whole line.
           EOF
           # Upsert, so re-running against an existing tag refreshes the
           # release instead of failing on an already-created one.
