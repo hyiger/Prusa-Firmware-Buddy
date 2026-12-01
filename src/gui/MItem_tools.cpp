@@ -77,6 +77,7 @@
 
 #if HAS_INDX()
     #include <puppies/INDX.hpp>
+    #include <gui/screen/screen_tool_nozzle_clean.hpp>
 #endif
 
 #if HAS_LEDS()
@@ -991,6 +992,37 @@ void MI_PICK_PARK_TOOL::click(IWindowMenu & /*window_menu*/) {
     }
     #endif
     Screens::Access()->Open(screen_tool_pick_park_creator());
+}
+#endif
+
+#if HAS_INDX()
+/*****************************************************************************/
+MI_CLEAN_NOZZLES::MI_CLEAN_NOZZLES()
+    : IWindowMenuItem(_(label), nullptr, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+}
+
+void MI_CLEAN_NOZZLES::click(IWindowMenu & /*window_menu*/) {
+    // A tool without a calibrated dock can't be picked, and the wipe relies on the calibrated cleaner position
+    struct Prerequisite {
+        bool met;
+        const char *message;
+        const char *calibration_gcode;
+    };
+    const Prerequisite prerequisites[] = {
+        { config_store().indx_dock_calibrated_mask.get().any(), N_("Please calibrate the docks first."), "M1982" },
+        { config_store().selftest_result_nozzle_cleaner_calibration.get() == TestResult::passed, N_("Please calibrate the nozzle cleaner first."), "M1983" },
+    };
+    for (const auto &prerequisite : prerequisites) {
+        if (prerequisite.met) {
+            continue;
+        }
+        if (MsgBoxWarning(_(prerequisite.message), { Response::Calibrate, Response::Back }) == Response::Calibrate) {
+            marlin_client::gcode(prerequisite.calibration_gcode);
+        }
+        return;
+    }
+
+    Screens::Access()->Open(screen_tool_nozzle_clean_creator());
 }
 #endif
 

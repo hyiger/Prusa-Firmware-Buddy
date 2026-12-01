@@ -597,6 +597,17 @@ protected:
 
 #if HAS_INDX()
 using MI_FIX_STUCK_NOZZLE = WithConstructorArgs<MenuItemGcodeAction, N_("Release Stuck Nozzle"), "M1984"_tstr>;
+
+/// Opens the selection of tools to heat and wipe the nozzles of
+class MI_CLEAN_NOZZLES : public IWindowMenuItem {
+    static constexpr const char *const label = N_("Clean Nozzles");
+
+public:
+    MI_CLEAN_NOZZLES();
+
+protected:
+    virtual void click(IWindowMenu &window_menu) override;
+};
 #endif
 
 #if HAS_ILI9488_DISPLAY()
