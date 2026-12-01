@@ -4,6 +4,7 @@
 #include <screen_menu.hpp>
 #include <window_menu_virtual.hpp>
 #include <window_msgbox.hpp>
+#include <window_dlg_wait.hpp>
 #include <WindowMenuItems.hpp>
 #include <dynamic_index_mapping.hpp>
 #include <common/marlin_client.hpp>
@@ -115,6 +116,15 @@ protected:
 
         // A second click then does not clean the same nozzles again
         selection_.reset();
+
+        window_dlg_wait_t::wait_for_gcodes_to_finish();
+
+        // The cleaning ends with the last tool in its dock. It says nothing when it stops short of
+        // that, unless a tool could not be picked up, which leaves the head empty.
+        if (const auto tool = PhysicalToolIndex::currently_selected_opt()) {
+            StringViewUtf8Parameters<4> params;
+            MsgBoxWarning(_("The nozzle cleaning did not finish.\n\nTool %i is still on the head, and its nozzle may be hot.").formatted(params, tool->display_index()), Responses_Ok);
+        }
     }
 
 private:

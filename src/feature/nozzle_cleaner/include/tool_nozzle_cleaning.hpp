@@ -35,7 +35,8 @@ using ToolSet = std::bitset<PhysicalToolIndex::count>;
 
 /// One after another, picks each of the enabled @p tools, heats its nozzle over the wastebin and wipes it
 /// with the heater on. The last tool is then docked, with its heater off. No filament is moved.
-/// Stops at the first tool that fails.
+/// Stops at the first tool that fails, which then stays on the head unless it was its pick that failed.
+/// Only a failed pick is reported to the user.
 /// To be called from the marlin thread, outside of a print.
 /// @param temperature to wipe all the nozzles at, tool_cleaning_temperature() of each tool by default
 /// @return whether all the nozzles were wiped and the last tool docked

@@ -36,8 +36,11 @@ namespace {
     bool wipe_tool_nozzle(PhysicalToolIndex tool, int16_t temperature) {
         // Another tool on the head goes into its dock first
         if (!tool_change(tool, tool_return_t::no_return)) {
-            // Outside a print, the toolchanger leaves telling the user to its caller
-            marlin_server::set_warning(WarningType::ToolNotPicked);
+            // Outside a print, the toolchanger leaves telling the user to its caller.
+            // With a tool on the head, it was the docking of that one that failed.
+            if (!PhysicalToolIndex::currently_selected_opt()) {
+                marlin_server::set_warning(WarningType::ToolNotPicked);
+            }
             return false;
         }
 
