@@ -189,6 +189,7 @@ void M1980(); //< Door sensor calibration
 void M1981(); //< Filament sensors selftest
 #endif
 #if HAS_INDX()
+void M1970(); //< Clean the nozzle of a tool
 void M1982(); //< INDX dock calibration
 void M1983(); //< INDX nozzle cleaner calibration
 void M1984(); //< Manually park a stuck nozzle into a dock
