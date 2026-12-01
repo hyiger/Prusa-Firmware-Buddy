@@ -318,6 +318,11 @@ bool GcodeSuite::process_parsed_command_custom(bool no_ok) {
             PrusaGcodeSuite::M1959();
             break;
 #endif
+#if HAS_INDX()
+        case 1970:
+            PrusaGcodeSuite::M1970();
+            break;
+#endif
 #if HAS_PHASE_STEPPING_CALIBRATION()
         case 1977:
             PrusaGcodeSuite::M1977();

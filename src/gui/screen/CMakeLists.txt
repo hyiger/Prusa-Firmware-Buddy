@@ -52,5 +52,5 @@ if(HAS_TOOLCHANGER)
 endif()
 
 if(HAS_INDX)
-  target_sources(firmware PRIVATE screen_nozzle_mismatch.cpp)
+  target_sources(firmware PRIVATE screen_nozzle_mismatch.cpp screen_tool_nozzle_clean.cpp)
 endif()
