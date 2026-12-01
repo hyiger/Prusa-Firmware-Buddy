@@ -143,23 +143,26 @@ Reader::OpenResult Reader::open(FILE *file, Info &info) {
     return OpenResult::ok;
 }
 
-bool Reader::next_record(uint16_t &id, std::span<std::byte> buffer, size_t &size) {
+Reader::NextResult Reader::next_record(uint16_t &id, std::span<std::byte> buffer, size_t &size) {
     if (!file_) {
-        return false;
+        return NextResult::error;
     }
 
     std::array<uint8_t, record_header_size> header;
     if (fread(header.data(), 1, header.size(), file_) != header.size()) {
-        return false;
+        return NextResult::error;
     }
 
     id = get_u16(header.data());
     size = get_u16(header.data() + 2);
-    if (id == end_record_id || size > buffer.size()) {
-        return false;
+    if (id == end_record_id) {
+        return NextResult::end;
+    }
+    if (size > buffer.size() || fread(buffer.data(), 1, size, file_) != size) {
+        return NextResult::error;
     }
 
-    return fread(buffer.data(), 1, size, file_) == size;
+    return NextResult::record;
 }
 
 } // namespace settings_backup

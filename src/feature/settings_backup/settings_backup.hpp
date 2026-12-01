@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "settings_backup_file.hpp"
 
@@ -39,7 +40,9 @@ CheckResult check(Info &info);
 
 /// Replaces the settings with the ones from the backup file. Settings that are not in the backup go to their defaults.
 /// The backup has to pass \p check first. The printer is to be restarted afterwards.
-/// \returns number of the settings in the backup that this firmware does not have, which were skipped
-uint16_t restore();
+/// \returns number of the settings in the backup that this firmware does not have, which were skipped.
+/// Nothing if the backup could not be read to its end: the settings read until then are restored,
+/// and no setting has been put to its default.
+std::optional<uint16_t> restore();
 
 } // namespace settings_backup

@@ -3,6 +3,7 @@
 #include <feature/settings_backup/settings_backup_file.hpp>
 
 #include <cstring>
+#include <unistd.h>
 #include <memory>
 #include <string>
 #include <vector>
@@ -54,14 +55,22 @@ FilePtr write_backup(const std::vector<Record> &records) {
     return file;
 }
 
-std::vector<Record> read_records(Reader &reader) {
+/// Reads the records up to the end of the backup or to a failure, which \p last_result tells apart
+std::vector<Record> read_records(Reader &reader, Reader::NextResult &last_result) {
     std::vector<Record> result;
     std::array<std::byte, max_record_size> buffer;
     uint16_t id;
     size_t size;
-    while (reader.next_record(id, buffer, size)) {
+    while ((last_result = reader.next_record(id, buffer, size)) == Reader::NextResult::record) {
         result.push_back({ id, { buffer.begin(), buffer.begin() + size } });
     }
+    return result;
+}
+
+std::vector<Record> read_records(Reader &reader) {
+    Reader::NextResult last_result;
+    auto result = read_records(reader, last_result);
+    CHECK(last_result == Reader::NextResult::end);
     return result;
 }
 
@@ -127,7 +136,38 @@ TEST_CASE("settings_backup: files that are not backups", "[settings_backup]") {
     }
 
     // Nothing is read from a file that was not opened
-    CHECK_FALSE(reader.next_record(id, buffer, size));
+    CHECK(reader.next_record(id, buffer, size) == Reader::NextResult::error);
+}
+
+TEST_CASE("settings_backup: a file that stops being readable is not taken for its end", "[settings_backup]") {
+    // The drive can go away between the check of the file and the reading of its records
+    const auto file = write_backup(test_records);
+    fseek(file.get(), 0, SEEK_END);
+    const long file_size = ftell(file.get());
+
+    // Without this, the records would be read from what the check of the file left in the buffer
+    REQUIRE(setvbuf(file.get(), nullptr, _IONBF, 0) == 0);
+
+    Reader reader;
+    Info info;
+    REQUIRE(reader.open(file.get(), info) == Reader::OpenResult::ok);
+
+    Reader::NextResult last_result;
+
+    SECTION("in the middle of a record") {
+        REQUIRE(ftruncate(fileno(file.get()), file_size - 200) == 0);
+        const auto records = read_records(reader, last_result);
+        CHECK(last_result == Reader::NextResult::error);
+        CHECK(records.size() < test_records.size());
+    }
+
+    SECTION("right before the record that closes the backup") {
+        // The checksum and the closing record take 8 bytes
+        REQUIRE(ftruncate(fileno(file.get()), file_size - 8) == 0);
+        const auto records = read_records(reader, last_result);
+        CHECK(last_result == Reader::NextResult::error);
+        CHECK(records == test_records);
+    }
 }
 
 TEST_CASE("settings_backup: damaged backups", "[settings_backup]") {

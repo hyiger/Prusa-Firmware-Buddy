@@ -150,12 +150,12 @@ CheckResult check(Info &info) {
     return CheckResult::ok;
 }
 
-uint16_t restore() {
+std::optional<uint16_t> restore() {
     unique_file_ptr file(fopen(file_path, "rb"));
     Reader reader;
     Info info;
     if (!file || reader.open(file.get(), info) != Reader::OpenResult::ok) {
-        return 0;
+        return std::nullopt;
     }
 
     uint16_t skipped = 0;
@@ -164,7 +164,17 @@ uint16_t restore() {
     std::array<std::byte, max_record_size> data;
     uint16_t id;
     size_t size;
-    while (reader.next_record(id, data, size)) {
+    while (true) {
+        const auto result = reader.next_record(id, data, size);
+        if (result == Reader::NextResult::end) {
+            break;
+        }
+        if (result == Reader::NextResult::error) {
+            // The drive stopped giving the file. Without the rest of the backup,
+            // there is no telling which of the settings that were not seen are to be at their defaults.
+            return std::nullopt;
+        }
+
         if (!restore_value(id, std::span(data).first(size), seen)) {
             skipped++;
         }

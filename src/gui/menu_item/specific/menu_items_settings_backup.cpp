@@ -75,11 +75,15 @@ void MI_SETTINGS_RESTORE::click(IWindowMenu &) {
         }
     }
 
-    if (const uint16_t skipped = settings_backup::restore(); skipped > 0) {
+    const auto skipped = settings_backup::restore();
+    if (!skipped.has_value()) {
+        MsgBoxWarning(_("The backup could not be read to its end. The settings read from it were restored, and no other setting was changed. Check the USB drive and restore the settings again after the restart."), Responses_Ok);
+
+    } else if (*skipped > 0) {
         std::array<char, 160> message;
         StringBuilder message_builder(message);
         message_builder.append_string_view(_("Settings in the backup that this firmware does not have were skipped"));
-        message_builder.append_printf(": %u", skipped);
+        message_builder.append_printf(": %u", *skipped);
         MsgBoxInfo(string_view_utf8::MakeRAM(message.data()), Responses_Ok);
     }
 

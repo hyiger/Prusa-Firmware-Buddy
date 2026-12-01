@@ -69,9 +69,19 @@ public:
     /// \param file opened for binary reading
     OpenResult open(FILE *file, Info &info);
 
+    enum class NextResult {
+        /// A record has been read
+        record,
+
+        /// There are no more records
+        end,
+
+        /// The file could not be read, or it ends without the record that closes it
+        error,
+    };
+
     /// Reads the next record of the opened file into \p buffer, which has to hold \p max_record_size.
-    /// \returns false if there are no more records
-    bool next_record(uint16_t &id, std::span<std::byte> buffer, size_t &size);
+    NextResult next_record(uint16_t &id, std::span<std::byte> buffer, size_t &size);
 
 private:
     FILE *file_ = nullptr;
