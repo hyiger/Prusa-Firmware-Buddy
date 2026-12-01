@@ -203,6 +203,7 @@ jobs:
 
           - **Filament slots**: each tool records the vendor and color of its filament, picked while loading the way an AMS does it. PrusaSlicer Filament Edition reads them over PrusaLink.
           - **Autoload into any tool**: pushing filament into the sensor of an empty tool loads that tool, picking it up from its dock. Not yet verified on hardware.
+          - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle. Not yet tried on a printer with this version.
           - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
           - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C. Not yet verified on hardware.
           - **Automatic pressure advance, Core One INDX only**: the printer can measure the pressure advance of each tool with the load cell at the start of a print and use it in place of the one from the filament profile. Off by default. Tried on one printer with three filaments so far, where it came out within about 30 % of what printed line tests of the same speed looked best with.
@@ -233,6 +234,24 @@ jobs:
           Settings > Hardware > Filament Autoloading turns it on and off together with the stock autoload, and it is on by default. Filament pushed in does nothing while a print runs or its preview is open, while the tool list of Filament > Load, Unload, Change or Purge, the Load All, Change All or Unload All screen, Sensor Info or Cold Pull is open, or for a tool that the printer has as loaded. Pushed in while another command runs, such as another load or unload, it loads once that command is done. A tool whose filament was pulled out by hand without an unload still counts as loaded, so unload it from the Filament menu first. Filament pushed into the sensor of the tool on the head starts the stock autoload, as before.
 
           This has not been tested on a printer yet.
+
+          ### Cold pull
+
+          Control > Cold Pull runs a guided cold pull on one tool, to clear a partly clogged nozzle. Stock ${UPSTREAM_VERSION} leaves the cold pull out on the INDX. This one follows the [INDX Cold Pull](https://hyiger.github.io/indx-cold-pull/) procedure, with its prompts on the printer's screen:
+
+          1. Unload the tool's filament first, as the first screen asks, then pick the tool. It moves to the middle of the bed.
+          2. Remove the tool's PTFE tube and push light-colored PLA into the top port until it stops at the drive gears.
+          3. The nozzle heats to 290 °C. Once you confirm, it flushes 60 mm of PLA: watch the tip for melted PLA.
+          4. If nothing came out, abort. The clog is above the melt zone, where a cold pull can't reach it.
+          5. It pushes 16 mm more while the nozzle cools toward 180 °C, cools to 60 °C with the fan at full speed, and waits 2 more minutes.
+          6. It heats to 80 °C in two steps. Once you confirm, the motor pulls the plug out, 80 mm at a raised current.
+          7. Pull the strand out of the top port. The nozzle is warmed to 170 °C, wiped in the wastebin and docked.
+
+          Inspect the tip: thin strands with dark debris mean a good pull. Repeat until it comes out clean, then refit the PTFE tube.
+
+          Unlike the G-code version, nothing has to be set beforehand or put back afterwards. The filament sensor is ignored during the cold pull, and the tool's filament type stays as it is, because auto retract never runs. After the pull the tool counts as empty, and its next load starts at the previous vendor and color. If the printer can't pick up the tool, it shows a Tool Not Picked warning and the cold pull ends.
+
+          This is the cold pull of 6.9.2-hy.5, carried over to ${UPSTREAM_VERSION}. It has not been run on a printer with this version yet.
 
           ### Prusa Connect
 
