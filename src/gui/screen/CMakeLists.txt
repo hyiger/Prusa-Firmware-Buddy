@@ -35,6 +35,10 @@ if(HAS_CANCEL_OBJECT)
   target_sources(firmware PRIVATE screen_cancel_objects.cpp)
 endif()
 
+if(HAS_PRINT_HISTORY)
+  target_sources(firmware PRIVATE screen_print_history.cpp)
+endif()
+
 if(HAS_MMU2)
   target_sources(firmware PRIVATE screen_hw_mmu.cpp screen_menu_mmu_preload_all.cpp)
 endif()

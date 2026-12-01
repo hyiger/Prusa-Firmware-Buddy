@@ -617,6 +617,10 @@ void reset_state() {
     log_info(PowerPanic, "powerpanic reset");
 }
 
+float print_start_extruded_mm() {
+    return state_buf.print.odometer_e_start;
+}
+
 float distance_to_reset_point(const AxisEnum axis, uint8_t min_cycles) {
     return planner.mm_per_qsteps(axis, min_cycles) + planner.distance_to_stepper_zero(axis, has_inverted_axis(axis));
 }

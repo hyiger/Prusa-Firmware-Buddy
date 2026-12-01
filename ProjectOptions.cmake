@@ -572,6 +572,10 @@ set_feature_for_printers_master_board(HAS_USB_DRIVE_FORMAT "COREONE_INDX")
 # Layer counter of the print, and pausing the print before a layer or a height selected in the Tune
 # menu. Not on the other printers yet - untried there.
 set_feature_for_printers_master_board(HAS_LAYER_TRACKER "COREONE_INDX")
+
+# History of the prints, kept in a file on the USB drive and shown in the Info menu. Not on the
+# other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_PRINT_HISTORY "COREONE_INDX")
 set(PRINTERS_WITH_SIDE_LEDS "XL" "COREONE" "COREONE_INDX" "COREONEL" "COREONEL_INDX")
 set(PRINTERS_WITH_TRANSLATIONS
     "COREONE"

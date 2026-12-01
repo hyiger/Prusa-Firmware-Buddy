@@ -37,6 +37,11 @@
 #if HAS_LAYER_TRACKER()
     #include <feature/layer_tracker/layer_tracker.hpp>
 #endif
+#include <option/has_print_history.h>
+#if HAS_PRINT_HISTORY()
+    #include <feature/print_history/print_history.hpp>
+    #include <time_tools.hpp>
+#endif
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <dirent.h>
 #include <raii/scope_guard.hpp>
@@ -337,6 +342,13 @@ namespace {
         bool was_print_time_saved = false;
 #if HAS_MMU2()
         bool mmu_maintenance_checked = false;
+#endif
+#if HAS_PRINT_HISTORY()
+        /// Whether the running print is yet to be written to the print history
+        bool print_history_pending = false;
+
+        /// What the odometer of extruded filament was showing when the print started [mm]
+        float print_start_extruded_mm = 0;
 #endif
     };
 
@@ -1167,6 +1179,26 @@ static void cleanup_print(ResetToolMapping reset_tool_mapping = ResetToolMapping
     server.print_state = State::Idle;
 }
 
+#if HAS_PRINT_HISTORY()
+/// Writes the print that has just ended to the print history
+static void store_print_history(bool finished) {
+    print_history::Record record;
+
+    if (const time_t now = time_tools::get_local_time(); now != time_tools::invalid_time) {
+        struct tm now_tm;
+        localtime_r(&now, &now_tm);
+        strftime(record.end_time.data(), record.end_time.size(), "%Y-%m-%d %H:%M", &now_tm);
+    }
+    record.duration_s = marlin_vars().print_duration;
+    record.filament_mm = static_cast<uint32_t>(std::max(Odometer_s::instance().get_extruded_all() - server.print_start_extruded_mm, 0.f));
+    record.finished = finished;
+    strlcpy(record.path.data(), marlin_vars().media_SFN_path.get_ptr(), record.path.size());
+    strlcpy(record.name.data(), marlin_vars().media_LFN.get_ptr(), record.name.size());
+
+    print_history::store_async(record);
+}
+#endif
+
 /// To be called when the printer goes from printing -> not printing end state (finished, aborted, ...)
 /// Executes all the print finishing touches
 void static finalize_print(bool finished) {
@@ -1189,6 +1221,11 @@ void static finalize_print(bool finished) {
         Odometer_s::instance().add_time(marlin_vars().print_duration);
         server.was_print_time_saved = true;
     }
+#if HAS_PRINT_HISTORY()
+    if (std::exchange(server.print_history_pending, false)) {
+        store_print_history(finished);
+    }
+#endif
     // print_maintenance();
 #if HAS_MMU2()
     if (!server.mmu_maintenance_checked) {
@@ -2124,6 +2161,10 @@ void try_recover_from_media_error() {
 void powerpanic_resume(const char *media_SFN_path, const GCodeReaderPosition &resume_pos, bool auto_recover) {
     print_start(media_SFN_path, resume_pos, marlin_server::PreviewSkipIfAble::all);
     crash_s.set_state(Crash_s::PRINTING);
+    #if HAS_PRINT_HISTORY()
+    server.print_history_pending = true;
+    server.print_start_extruded_mm = power_panic::print_start_extruded_mm();
+    #endif
 
     // open printing screen
     fsm_create(PhasesPrinting::active);
@@ -2402,6 +2443,11 @@ static void _server_print_loop(void) {
 
         server.print_is_serial = (server.print_state == State::SerialPrintInit);
         server.was_print_time_saved = false;
+#if HAS_PRINT_HISTORY()
+        // A serial print has no file to print again
+        server.print_history_pending = !server.print_is_serial;
+        server.print_start_extruded_mm = Odometer_s::instance().get_extruded_all();
+#endif
 #if HAS_WASTEBIN_FILL_TRACKING()
         // Fresh print: reset the per-print pellet/toolchange progress counter.
         WastebinWatcher::instance().reset_print_progress();

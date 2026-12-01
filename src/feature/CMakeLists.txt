@@ -83,6 +83,10 @@ if(HAS_LAYER_TRACKER)
   add_subdirectory(layer_tracker)
 endif()
 
+if(HAS_PRINT_HISTORY)
+  add_subdirectory(print_history)
+endif()
+
 if(HAS_AUTO_RETRACT)
   add_subdirectory(auto_retract)
 endif()
