@@ -60,6 +60,11 @@ public:
   static uint32_t sdpos;                 // Position in file for the latest instruction (behind the end of the queue)
   static uint32_t last_executed_sdpos;      // (replay) Position of the last executed gcode
   static uint32_t executed_commmand_count; ///< Increased every time a command is executed
+
+  /// Whether the command being executed is the first one executed with its sdpos.
+  /// Commands that do not come from the media get the sdpos of the media command queued before them,
+  /// so this tells the media command, which can be read again from its sdpos, from them.
+  static bool executing_first_at_sdpos;
   static uint32_t sdpos_buffer[BUFSIZE]; // Ring buffer of (replay) positions (synced with command_buffer)
 
   /// True pauses processing of serial commands.

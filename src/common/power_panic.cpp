@@ -406,6 +406,9 @@ void resume_loop() {
 #if HAS_CANCEL_OBJECT()
         buddy::cancel_object().set_state(state_buf.cancel_object);
 #endif
+#if HAS_LAYER_TRACKER()
+        buddy::layer_tracker().set_state(state_buf.layer_tracker);
+#endif
 #if HAS_TOOL_MAPPING()
         tool_mapper.deserialize(state_buf.tool_mapping);
 #endif
@@ -614,6 +617,10 @@ void reset_state() {
     log_info(PowerPanic, "powerpanic reset");
 }
 
+float print_start_extruded_mm() {
+    return state_buf.print.odometer_e_start;
+}
+
 float distance_to_reset_point(const AxisEnum axis, uint8_t min_cycles) {
     return planner.mm_per_qsteps(axis, min_cycles) + planner.distance_to_stepper_zero(axis, has_inverted_axis(axis));
 }
@@ -801,6 +808,9 @@ void panic_loop() {
 
 #if HAS_CANCEL_OBJECT()
         state_buf.cancel_object = buddy::cancel_object().state();
+#endif
+#if HAS_LAYER_TRACKER()
+        state_buf.layer_tracker = buddy::layer_tracker().state();
 #endif
 #if HAS_TOOL_MAPPING()
         tool_mapper.serialize(state_buf.tool_mapping);

@@ -33,6 +33,21 @@
 #include <usb_host.h>
 #include <lfn.h>
 #include <media_prefetch/media_prefetch.hpp>
+#include <option/has_layer_tracker.h>
+#if HAS_LAYER_TRACKER()
+    #include <feature/layer_tracker/layer_tracker.hpp>
+#endif
+#include <option/has_delayed_start.h>
+#include <option/has_bed_mesh_map.h>
+#include <option/has_print_time_correction.h>
+#if HAS_PRINT_TIME_CORRECTION()
+    #include <feature/print_time_correction/print_time_correction.hpp>
+#endif
+#include <option/has_print_history.h>
+#if HAS_PRINT_HISTORY()
+    #include <feature/print_history/print_history.hpp>
+    #include <time_tools.hpp>
+#endif
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <dirent.h>
 #include <raii/scope_guard.hpp>
@@ -334,6 +349,13 @@ namespace {
 #if HAS_MMU2()
         bool mmu_maintenance_checked = false;
 #endif
+#if HAS_PRINT_HISTORY()
+        /// Whether the running print is yet to be written to the print history
+        bool print_history_pending = false;
+
+        /// What the odometer of extruded filament was showing when the print started [mm]
+        float print_start_extruded_mm = 0;
+#endif
     };
 
     server_t server; // server structure - initialize task to zero
@@ -369,12 +391,20 @@ namespace {
         /// This does that
         bool skip_gcode : 1 = false;
 
+        /// Media position of a gcode that returned without doing anything to let the print pause in front of it.
+        /// A pause at this position must not skip the gcode on resume.
+        uint32_t unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
+
         /// Whether file open was reported on the serial line.
         /// We cannot do this directly when calling media_prefecth start, we need to wait till we have file size estimate
         bool file_open_reported : 1 = false;
     };
 
     PrintState print_state;
+
+#if HAS_PRINT_TIME_CORRECTION()
+    buddy::PrintTimeCorrection print_time_correction;
+#endif
 
     enum class Pause_Type {
         Pause,
@@ -535,9 +565,10 @@ namespace {
                 break;
 
             case Pause_Type::Pause:
-                print_state.skip_gcode = true;
+                print_state.skip_gcode = (print_state.unexecuted_gcode_sdpos != media_position());
                 break;
             }
+            print_state.unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
 
             media_prefetch.stop();
             queue.clear();
@@ -1158,6 +1189,26 @@ static void cleanup_print(ResetToolMapping reset_tool_mapping = ResetToolMapping
     server.print_state = State::Idle;
 }
 
+#if HAS_PRINT_HISTORY()
+/// Writes the print that has just ended to the print history
+static void store_print_history(bool finished) {
+    print_history::Record record;
+
+    if (const time_t now = time_tools::get_local_time(); now != time_tools::invalid_time) {
+        struct tm now_tm;
+        localtime_r(&now, &now_tm);
+        strftime(record.end_time.data(), record.end_time.size(), "%Y-%m-%d %H:%M", &now_tm);
+    }
+    record.duration_s = marlin_vars().print_duration;
+    record.filament_mm = static_cast<uint32_t>(std::max(Odometer_s::instance().get_extruded_all() - server.print_start_extruded_mm, 0.f));
+    record.finished = finished;
+    strlcpy(record.path.data(), marlin_vars().media_SFN_path.get_ptr(), record.path.size());
+    strlcpy(record.name.data(), marlin_vars().media_LFN.get_ptr(), record.name.size());
+
+    print_history::store_async(record);
+}
+#endif
+
 /// To be called when the printer goes from printing -> not printing end state (finished, aborted, ...)
 /// Executes all the print finishing touches
 void static finalize_print(bool finished) {
@@ -1180,6 +1231,11 @@ void static finalize_print(bool finished) {
         Odometer_s::instance().add_time(marlin_vars().print_duration);
         server.was_print_time_saved = true;
     }
+#if HAS_PRINT_HISTORY()
+    if (std::exchange(server.print_history_pending, false)) {
+        store_print_history(finished);
+    }
+#endif
     // print_maintenance();
 #if HAS_MMU2()
     if (!server.mmu_maintenance_checked) {
@@ -1217,6 +1273,10 @@ void static finalize_print(bool finished) {
     input_shaper::init();
 
     media_prefetch.stop();
+
+#if HAS_LAYER_TRACKER()
+    buddy::layer_tracker().clear_pauses();
+#endif
 
     marlin_vars().print_end_time = time(nullptr);
     marlin_vars().add_job_result(job_id, finished ? marlin_vars_t::JobInfo::JobResult::finished : marlin_vars_t::JobInfo::JobResult::aborted);
@@ -1709,6 +1769,36 @@ void print_pause(void) {
     }
 }
 
+#if HAS_LAYER_TRACKER()
+bool before_print_extrusion(float z_start, float z_end) {
+    auto &tracker = buddy::layer_tracker();
+
+    if (!tracker.is_pause_due(z_start, z_end)) {
+        tracker.on_extrusion(z_start, z_end);
+        return true;
+    }
+
+    if (server.print_state != State::Printing && server.print_state != State::Finishing_WaitIdle) {
+        // The print cannot be paused now (it might be pausing already).
+        // The layer is not counted, so the next extrusion gets here again.
+        return true;
+    }
+
+    tracker.clear_pauses();
+    print_pause();
+
+    if (!server.print_is_serial && GCodeQueue::executing_first_at_sdpos) {
+        // Pause in front of the gcode, it starts the layer once it is read again on resume
+        print_state.unexecuted_gcode_sdpos = media_position();
+        return false;
+    }
+
+    // The gcode cannot be read again, so the pause comes after it
+    tracker.on_extrusion(z_start, z_end);
+    return true;
+}
+#endif
+
 #if HAS_CRASH_DETECTION()
 /**
  * @brief Go to homing or measure axis and follow with homing.
@@ -2081,6 +2171,10 @@ void try_recover_from_media_error() {
 void powerpanic_resume(const char *media_SFN_path, const GCodeReaderPosition &resume_pos, bool auto_recover) {
     print_start(media_SFN_path, resume_pos, marlin_server::PreviewSkipIfAble::all);
     crash_s.set_state(Crash_s::PRINTING);
+    #if HAS_PRINT_HISTORY()
+    server.print_history_pending = true;
+    server.print_start_extruded_mm = power_panic::print_start_extruded_mm();
+    #endif
 
     // open printing screen
     fsm_create(PhasesPrinting::active);
@@ -2359,6 +2453,11 @@ static void _server_print_loop(void) {
 
         server.print_is_serial = (server.print_state == State::SerialPrintInit);
         server.was_print_time_saved = false;
+#if HAS_PRINT_HISTORY()
+        // A serial print has no file to print again
+        server.print_history_pending = !server.print_is_serial;
+        server.print_start_extruded_mm = Odometer_s::instance().get_extruded_all();
+#endif
 #if HAS_WASTEBIN_FILL_TRACKING()
         // Fresh print: reset the per-print pellet/toolchange progress counter.
         WastebinWatcher::instance().reset_print_progress();
@@ -2367,6 +2466,13 @@ static void _server_print_loop(void) {
         server.mmu_maintenance_checked = false;
 #endif
         planner.max_printed_z = 0;
+        print_state.unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
+#if HAS_PRINT_TIME_CORRECTION()
+        print_time_correction.reset();
+#endif
+#if HAS_LAYER_TRACKER()
+        buddy::layer_tracker().reset();
+#endif
 
         if (!server.print_is_serial) {
             feedrate_percentage = 100;
@@ -3643,18 +3749,31 @@ static void _server_update_vars() {
     const auto duration = marlin_vars().print_duration.get();
     const auto print_speed = marlin_vars().print_speed.get();
 
+#if HAS_PRINT_TIME_CORRECTION()
+    if (server.print_state == State::Printing && progress_data.percent_done.mIsActual(duration) && progress_data.time_to_end.mIsActual(duration)) {
+        print_time_correction.on_slicer_estimate(progress_data.time_to_end.mGetValue(), duration, print_speed);
+    }
+#endif
+
     const auto update_time_to = [&](const ClValidityValueSec &progress_data_value, MarlinVariable<uint32_t> &marlin_var) {
         uint32_t v = TIME_TO_END_INVALID;
         if (progress_data.percent_done.mIsActual(duration) && progress_data_value.mIsActual(duration)) {
             v = progress_data_value.mGetValue();
         }
 
-        if (print_speed == 100 || v == TIME_TO_END_INVALID) {
+        if (v == TIME_TO_END_INVALID) {
             marlin_var = v;
-        } else {
-            // multiply by 100 is safe, it limits time_to_end to ~21mil. seconds (248 days)
-            marlin_var = (v * 100) / print_speed;
+            return;
         }
+
+        if (print_speed != 100) {
+            // multiply by 100 is safe, it limits time_to_end to ~21mil. seconds (248 days)
+            v = (v * 100) / print_speed;
+        }
+#if HAS_PRINT_TIME_CORRECTION()
+        v = print_time_correction.correct(v);
+#endif
+        marlin_var = v;
     };
     update_time_to(progress_data.time_to_end, marlin_vars().time_to_end);
     update_time_to(progress_data.time_to_pause, marlin_vars().time_to_pause);
@@ -3672,6 +3791,19 @@ static void _server_update_vars() {
     marlin_vars().job_id = job_id;
     marlin_vars().travel_acceleration = planner.settings.travel_acceleration;
     marlin_vars().max_printed_z = planner.max_printed_z;
+
+#if HAS_DELAYED_START()
+    marlin_vars().print_start_delay_min = PrintPreview::Instance().get_start_delay_min();
+#endif
+
+#if HAS_LAYER_TRACKER()
+    {
+        const auto &layers = buddy::layer_tracker().state();
+        marlin_vars().print_layer = layers.layer;
+        marlin_vars().pause_at_layer = layers.pause_at_layer;
+        marlin_vars().pause_at_z = layers.pause_at_z;
+    }
+#endif
 
     uint8_t mmu2State =
 #if HAS_MMU2()
@@ -3712,6 +3844,37 @@ static void _server_update_vars() {
     marlin_vars().media_size_estimate = prefetch_metrics.stream_size_estimate;
 }
 
+#if HAS_BED_MESH_MAP()
+namespace {
+    /// The last measured bed leveling mesh, the way marlin_client::read_bed_mesh describes
+    std::array<int16_t, GRID_MAX_POINTS_X * GRID_MAX_POINTS_Y> measured_bed_mesh;
+
+    /// Whether a mesh has been measured since the printer was turned on
+    bool has_measured_bed_mesh = false;
+} // namespace
+
+void bed_mesh_measured() {
+    for (size_t y = 0; y < GRID_MAX_POINTS_Y; y++) {
+        for (size_t x = 0; x < GRID_MAX_POINTS_X; x++) {
+            const float z = ubl.z_values[x][y];
+            measured_bed_mesh[y * GRID_MAX_POINTS_X + x] = std::isnan(z)
+                ? bed_mesh_point_unknown
+                : static_cast<int16_t>(std::clamp<float>(std::round(z * 1000), -INT16_MAX, INT16_MAX));
+        }
+    }
+    has_measured_bed_mesh = true;
+}
+
+/// Copies the last measured bed leveling mesh to \p target, the way marlin_client::read_bed_mesh describes
+static void read_bed_mesh(std::span<int16_t> target) {
+    if (has_measured_bed_mesh && target.size() == measured_bed_mesh.size()) {
+        std::ranges::copy(measured_bed_mesh, target.begin());
+    } else {
+        std::ranges::fill(target, bed_mesh_point_unknown);
+    }
+}
+#endif
+
 static bool _process_server_valid_request(const Request &request) {
     switch (request.type) {
     case Request::Type::Gcode:
@@ -3742,6 +3905,11 @@ static bool _process_server_valid_request(const Request &request) {
     case Request::Type::PrintStart:
         print_start(request.print_start.filename, GCodeReaderPosition(), request.print_start.skip_preview, request.print_start.reset_tool_mapping);
         return true;
+#if HAS_BED_MESH_MAP()
+    case Request::Type::ReadBedMesh:
+        read_bed_mesh({ request.bed_mesh.target, request.bed_mesh.count });
+        return true;
+#endif
     case Request::Type::SetWarning:
         set_warning(request.warning_type);
         return true;
@@ -3874,6 +4042,25 @@ static void _server_set_var(const Request &request) {
         feedrate_percentage = (int16_t)marlin_vars().print_speed;
         return;
     }
+#if HAS_LAYER_TRACKER()
+    if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().pause_at_layer)) {
+        marlin_vars().pause_at_layer = request.set_variable.uint32_value;
+        buddy::layer_tracker().set_pause_at_layer(marlin_vars().pause_at_layer);
+        return;
+    }
+    if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().pause_at_z)) {
+        marlin_vars().pause_at_z = request.set_variable.float_value;
+        buddy::layer_tracker().set_pause_at_z(marlin_vars().pause_at_z);
+        return;
+    }
+#endif
+#if HAS_DELAYED_START()
+    if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().print_start_delay_min)) {
+        PrintPreview::Instance().set_start_delay_min(request.set_variable.uint32_value);
+        marlin_vars().print_start_delay_min = PrintPreview::Instance().get_start_delay_min();
+        return;
+    }
+#endif
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().fan_check_enabled)) {
         marlin_vars().fan_check_enabled = request.set_variable.uint32_value;
         return;

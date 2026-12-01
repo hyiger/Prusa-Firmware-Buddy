@@ -14,6 +14,7 @@
 #include <fsm/print_preview_phases.hpp>
 
 #include <option/has_spool_join.h>
+#include <option/has_delayed_start.h>
 #if HAS_SPOOL_JOIN()
     #include <module/prusa/spool_join.hpp>
 #endif
@@ -65,6 +66,9 @@ public:
         file_error_wait_user, ///< Reports that something is wrong with the gcode file. The user is shwon an error message (and nothing is printed).
 
         checks_done,
+#if HAS_DELAYED_START()
+        delayed_start_wait, ///< Everything is ready, the print waits for the time it is to start at
+#endif
         done,
     };
 
@@ -130,12 +134,33 @@ public:
         skip_if_able = set;
     }
 
+#if HAS_DELAYED_START()
+    /// The longest a print can be delayed by [min]
+    static constexpr uint16_t max_start_delay_min = 24 * 60;
+
+    /// Makes the next print wait \p set minutes once it is confirmed and checked, before it starts. 0 = start right away.
+    /// Applies to one print only.
+    inline void set_start_delay_min(uint16_t set) {
+        start_delay_min = std::min(set, max_start_delay_min);
+    }
+
+    inline uint16_t get_start_delay_min() const {
+        return start_delay_min;
+    }
+#endif
+
 private:
     uint32_t last_run = 0;
     uint32_t last_still_valid_check_ms = 0;
     AsyncJob still_valid_check_job;
 
     marlin_server::PreviewSkipIfAble skip_if_able = marlin_server::PreviewSkipIfAble::no; ///< Whether to skip parts of preview when printing is started
+
+#if HAS_DELAYED_START()
+    uint16_t start_delay_min = 0; ///< How long the next print is to wait before it starts, 0 = no waiting
+    uint16_t delayed_start_shown_min = 0; ///< Minutes left that the waiting screen has been told
+    uint32_t delayed_start_ms = 0; ///< When the waiting print is to start
+#endif
 
     PrintPreview() = default;
     PrintPreview(const PrintPreview &) = delete;

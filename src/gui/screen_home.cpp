@@ -46,6 +46,10 @@
 #include <option/has_mmu2.h>
 #include <option/has_human_interactions.h>
 #include <option/has_selftest.h>
+#include <option/has_firmware_install.h>
+#if HAS_FIRMWARE_INSTALL()
+    #include <screen/screen_firmware_install.hpp>
+#endif
 
 #include "screen_menu_settings.hpp"
 #include "screen_menu_filament.hpp"
@@ -449,6 +453,13 @@ void screen_home_data_t::windowEvent(window_t *sender, GUI_event_t event, void *
                 need_check_wifi_credentials = true; // usb is not inserted, when it gets inserted we want to recheck credentials file
             }
         }
+
+#if HAS_FIRMWARE_INSTALL()
+        if (firmware_install::consume_file_uploaded()
+            && MsgBoxQuestion(_("A firmware file has been uploaded to the USB drive. Do you want to see the firmware files to install one?"), Responses_YesNo) == Response::Yes) {
+            Screens::Access()->Open(ScreenFactory::Screen<ScreenFirmwareInstall>);
+        }
+#endif
 
 #if HAS_SELFTEST()
         if (!DialogHandler::Access().IsOpen()) {

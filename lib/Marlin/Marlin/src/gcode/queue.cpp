@@ -67,6 +67,7 @@ char GCodeQueue::command_buffer[BUFSIZE][MAX_CMD_SIZE];
 
 uint32_t GCodeQueue::sdpos = GCodeQueue::SDPOS_INVALID;
 uint32_t GCodeQueue::last_executed_sdpos = GCodeQueue::SDPOS_INVALID;
+bool GCodeQueue::executing_first_at_sdpos = false;
 uint32_t GCodeQueue::executed_commmand_count = 0;
 uint32_t GCodeQueue::sdpos_buffer[BUFSIZE];
 bool GCodeQueue::pause_serial_commands = false;
@@ -522,8 +523,11 @@ void GCodeQueue::advance() {
     return;
   }
 
-  last_executed_sdpos = queue.get_current_sdpos();
+  const uint32_t current_sdpos = queue.get_current_sdpos();
+  executing_first_at_sdpos = (current_sdpos != last_executed_sdpos);
+  last_executed_sdpos = current_sdpos;
   gcode.process_next_command();
+  executing_first_at_sdpos = false;
   executed_commmand_count++;
 
   // The queue may be reset by a command handler or by code invoked by idle() within a handler

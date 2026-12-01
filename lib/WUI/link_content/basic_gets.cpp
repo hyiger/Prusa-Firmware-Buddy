@@ -6,6 +6,7 @@
 #include "netdev.h"
 #include <config_store/store_instance.hpp>
 #include <option/has_tool_mapping.h>
+#include <option/has_firmware_install.h>
 
 #include <segmented_json_macros.h>
 #include <json_encode.h>
@@ -247,6 +248,12 @@ JsonResult get_info(size_t resume_point, JsonOutput &output) {
         JSON_FIELD_BOOL("mmu", mmu2_enabled) JSON_COMMA;
         JSON_FIELD_STR("serial", serial.begin()) JSON_COMMA;
         JSON_FIELD_STR("hostname", hostname) JSON_COMMA;
+#if HAS_FIRMWARE_INSTALL()
+        // What the web interface lets the user upload
+        JSON_FIELD_ARR("project_extensions");
+            JSON_CONTROL("\".gcode\",\".bgcode\",\".bbf\"");
+        JSON_ARR_END JSON_COMMA;
+#endif
         JSON_FIELD_INT("min_extrusion_temp", EXTRUDE_MINTEMP);
     JSON_OBJ_END;
     JSON_END;

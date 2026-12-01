@@ -568,6 +568,45 @@ set_feature_for_printers_master_board(HAS_INTERNAL_STORAGE_FLASH "iX")
 
 # Formatting of the USB drive from the menu. Not on the other printers yet - untried there.
 set_feature_for_printers_master_board(HAS_USB_DRIVE_FORMAT "COREONE_INDX")
+
+# Layer counter of the print, and pausing the print before a layer or a height selected in the Tune
+# menu. Not on the other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_LAYER_TRACKER "COREONE_INDX")
+
+# History of the prints, kept in a file on the USB drive and shown in the Info menu. Not on the
+# other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_PRINT_HISTORY "COREONE_INDX")
+
+# Installing a firmware file from the menu, and taking firmware files over PrusaLink. Not on the
+# other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_FIRMWARE_INSTALL "COREONE_INDX")
+
+# Backup of the printer settings in a file on the USB drive, and restoring them from it. Not on the
+# other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_SETTINGS_BACKUP "COREONE_INDX")
+
+# Map of the bed leveling mesh in the Control menu. Needs the large display. Not on the other
+# printers yet - untried there.
+set_feature_for_printers_master_board(HAS_BED_MESH_MAP "COREONE_INDX")
+
+# Starting a print some hours after it was confirmed. Not on the other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_DELAYED_START "COREONE_INDX")
+
+# Menu of the G-code files in the macros folder of the USB drive, to run them with a click. Not on
+# the other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_MACROS_MENU "COREONE_INDX")
+
+# Turning the backlight of the display off when the printer is left alone. Needs the display of the
+# xLCD, whose backlight the firmware controls. Not on the other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_DISPLAY_SLEEP "COREONE_INDX")
+
+# Hours of the day during which the printer mutes its sounds and dims its lights. Not on the other
+# printers yet - untried there.
+set_feature_for_printers_master_board(HAS_QUIET_HOURS "COREONE_INDX")
+
+# Correcting the remaining time of a print by how the print keeps up with the estimate of the
+# slicer. Not on the other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_PRINT_TIME_CORRECTION "COREONE_INDX")
 set(PRINTERS_WITH_SIDE_LEDS "XL" "COREONE" "COREONE_INDX" "COREONEL" "COREONEL_INDX")
 set(PRINTERS_WITH_TRANSLATIONS
     "COREONE"

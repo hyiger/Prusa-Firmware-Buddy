@@ -212,6 +212,15 @@ jobs:
           - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads. Not yet tried on a printer.
           - **Aux chamber light**: Settings > Lights has a switch for an LED strip wired to the GPIO board's first open-drain output. Not yet verified on hardware.
           - **Per-tool G-code metadata**: the printer reads the filament lengths, weights and colors of all eight tools from a G-code file. Stock ${UPSTREAM_VERSION} lost those of the last tools.
+          - **Layer counter and pause at a layer**: the print screen shows the layer being printed, and Tune has Pause at Layer and Pause at Height. Not yet tried on a printer.
+          - **Print history**: Info > Print History lists the last prints with their printing time and filament, and prints a file again. Not yet tried on a printer.
+          - **Firmware from the menu**: Settings > System > Install Firmware installs a firmware file that is on the USB drive, and PrusaLink takes firmware files, so the drive can stay in the printer. Not yet tried on a printer.
+          - **Settings backup**: Settings > System > Back Up Settings and Restore Settings keep the printer's settings and calibrations in a file on the USB drive. Not yet tried on a printer.
+          - **Bed mesh map**: Control > Bed Mesh Map draws what the last bed leveling measured. Not yet tried on a printer.
+          - **Delayed start**: Control > Print Start Delay makes the next print start up to 24 hours after it is confirmed. Not yet tried on a printer.
+          - **Macros**: Control > Macros runs G-code files from the `macros` folder of the USB drive. Not yet tried on a printer.
+          - **Display sleep and quiet hours**: the display can turn off when the printer is left alone, and sounds and lights can be turned down for a part of the day. Both are off by default. Not yet tried on a printer.
+          - **Remaining time**: the remaining time of a print is corrected by how the print has kept up with the slicer's estimate so far. Not yet tried on a printer.
 
           The printer shows its version as `${VERSION}`, so it can be told apart from Prusa's build. Prusa Connect is the exception, see below.
 
@@ -336,11 +345,105 @@ jobs:
 
           The slicer writes the filament lengths of all tools on one line of the G-code file, their weights on another and their colors on a third. Stock ${UPSTREAM_VERSION} reads only the first 80 characters of a line. With eight tools the colors are always longer than that, the lengths once the tools use more than about a meter each, and the weights once they use about 100 g each. The last tools then had no value, or one cut in the middle that read as a different number, and a tool left without its weight counted as unused on the tool mapping screen and in the filament checks. This build reads the whole line.
 
+          ### Layer counter and pause at a layer
+
+          While a print runs, the field of the print screen that takes turns between the remaining time, the end time and the printing time also shows the layer being printed and its height, as in "42 (8.40 mm)".
+
+          Tune has two new items, Pause at Layer and Pause at Height. Set either one and the print pauses the usual way, with the head parked, right before the first move of that layer: before layer 42 starts, or before the first layer at or above 8.4 mm. Nothing of the new layer is printed yet, so this is the place to drop in a nut or a magnet, or to change the filament with Filament Change from Tune. Resume continues with the layer. Each request is for one pause and goes back to Off once it has paused. A layer or a height that the print is past already means the next layer.
+
+          The printer counts the layers itself, as nothing in the G-code it reads says where they change: a layer is counted when the print extrudes, above the bed and inside the area the slicer declared, higher than anything it has extruded so far. That matches the layer slider of the slicer for ordinary prints. It differs in these cases:
+
+          - With Complete Individual Objects, the count stops while the second and later objects are below the height of the first.
+          - A vase mode spiral has no layers. The printer counts one for every climb as high as the last flat layer.
+          - A purge or a wipe that the slicer places inside the declared print area, higher than the first layer, hides the layers below its height.
+
+          The count and a requested pause are kept through a power panic. With a serial print, the pause comes after the first move of the layer.
+
+          This has not been run on a printer. The counting has unit tests. The pause in front of a move, where the printer skips the move and reads it from the file again on resume, has been checked by reading the code only.
+
+          ### Print history
+
+          Every print from a file is added to `print_history.tsv` on the USB drive when it ends: when it ended, how long it printed without the pauses, how much filament it extruded, whether it finished or was stopped, and which file it was. The file is plain text with tabs between the columns, so a spreadsheet opens it. The printer only ever adds lines to it. Delete it to start over.
+
+          Info > Print History lists the last 32 prints, the newest first, with a green or a red mark for finished and stopped. Picking one shows its details and offers Print, which opens the file in the usual print preview. A file that has been deleted or renamed since cannot be printed from there. The history is that of the drive, a different drive shows its own.
+
+          The filament is what the printer counted while it printed, summed over all tools, so a stopped print shows what it really used. After a power panic it can come out low, as the counter is only saved every now and then. The end time is "-" when the printer did not know the time.
+
+          This has not been run on a printer. Writing and reading the file have unit tests.
+
+          ### Firmware from the menu
+
+          Settings > System > Install Firmware lists the firmware files (`.bbf`) in the top folder of the USB drive, each with the version it holds. Pick one and confirm, and the printer restarts and installs it, without the drive having to come out and without a question in the bootloader. An older version installs the same way.
+
+          PrusaLink now takes `.bbf` files, where stock ${UPSTREAM_VERSION} refuses them as "Not a GCODE". Upload `coreone_indx_${VERSION}.bbf` to the top folder of the drive, and the home screen offers to go to the list. From a command line, that is a `PUT` to `/api/v1/files/usb/<name>.bbf` like for a G-code file. The printer also tells the PrusaLink web page that `.bbf` can be uploaded. Whether the page then offers the file type in its upload dialog has not been tried.
+
+          The printer does not look for new versions and does not download them. Its encrypted connections are built for Prusa Connect only.
+
+          The list does not tell a Core One firmware from a Core One INDX one, see Flashing below.
+
+          This has not been run on a printer.
+
+          ### Settings backup
+
+          Settings > System > Back Up Settings writes the settings of the printer to `settings_backup.bin` on the USB drive: everything the printer remembers that is not at its default, including calibrations, selftest results, filament slots, user filaments, statistics and the network setup. **The file holds the Wi-Fi password and the Prusa Connect token**, so treat it like those.
+
+          Restore Settings puts the settings back as they were when the backup was made, and restarts the printer. Settings that were at their default then go back to it. The printer refuses a backup that is damaged, that is from another printer model, or that was made by a firmware whose settings mean something else, and says which. A backup made by another build of this firmware restores as long as the two store the settings the same way. Single settings that one of them does not have are skipped, and the printer says how many.
+
+          Use it before a factory reset, or before trying a firmware you might go back from. It is not for copying the setup to a second printer: the calibrations in it belong to the printer they were measured on.
+
+          This has not been run on a printer. The file format has unit tests, including that damaged files are refused. Reading the settings out of the printer and writing them back has been checked by reading the code only.
+
+          ### Bed mesh map
+
+          Control > Bed Mesh Map shows what the last bed leveling measured, as seen from above with the front of the bed at the bottom: a cell for each point of the mesh, blue where the bed is low, green where it is at its average height and red where it is high. The highest and the lowest point and the difference between them are written next to it. The colors cover at least 0.1 mm to either side of the average, so that a flat bed looks flat.
+
+          The printer levels the bed at the start of a print, and the map keeps showing that leveling after the print, until the next one or until the printer is turned off. Before the first print after power-up there is nothing to show, and the screen says so. A print measures only the area it uses. The rest of the map is what the printer made up from that, or gray where it has nothing.
+
+          This has not been run on a printer.
+
+          ### Delayed start
+
+          Control > Print Start Delay sets a delay from half an hour to 24 hours. Start the print as usual afterwards, from the printer, PrusaLink or Prusa Connect: it goes through the preview, its questions and the filament mapping right away, and then waits on a screen that counts down, with Print to start now and Abort to give up. The delay applies to that one print and goes back to Off.
+
+          The nozzles and the bed are turned off for the wait and heat up when the print starts. The delay is counted by the printer's own clock, so it works without the network. A power cut during the wait loses the print, there is nothing to resume yet.
+
+          This has not been run on a printer.
+
+          ### Macros
+
+          Control > Macros lists the `.gcode` files in the `macros` folder of the USB drive, up to 16 of them, by their names. Picking one asks for a confirmation and runs it at once, with no preview and no print job. Use it for what you would otherwise type into a terminal: a preheat, a move to a service position, a light.
+
+          A macro can hold about 1 kB of G-code, not counting comments, and its name can be 31 characters long. A longer file does not run, and nothing on the screen says so. The menu is in Control, so it is not reachable during a print.
+
+          This has not been run on a printer.
+
+          ### Display sleep and quiet hours
+
+          Settings > User Interface > Display Sleep turns the backlight of the display off after 1 to 60 minutes without anyone touching the printer. It is off by default. Turning or pressing the knob or touching the screen turns it back on, and that first input does nothing else. A dialog with buttons, such as a filament runout or a warning, turns it on as well.
+
+          Quiet Hours, in the same menu and off by default, is a part of the day set by Quiet From and Quiet Until, from 22 to 7 unless changed. During it:
+
+          - Sounds are played as in the Silent sound mode. Critical alerts stay loud.
+          - The display turns off a minute after the last input, whatever Display Sleep is set to.
+          - The side LEDs dim when the printer is left alone, whatever their dimming is set to.
+
+          Printing is not changed. The printer has to know the time, which it gets from the network, and the time zone has to be set in Settings > Language & Time.
+
+          This has not been run on a printer. The backlight is switched in two ways at once, as the display has had two kinds of backlight control. Whether one of them turns the backlight of your display all the way off is not known.
+
+          ### Remaining time
+
+          The remaining time and the end time come from the slicer, scaled by the print speed. This build also corrects them by how the print has gone so far: each time the slicer's estimate goes down by a minute, the printer compares that minute with the time that really went by. A print that takes 12 minutes for every 10 the slicer planned gets its remaining time raised by a fifth. The correction comes in over the first ten minutes of printing and follows the print from then on. Heating up, filament changes and pauses are left out of it.
+
+          It helps where the slicer is off the same way throughout, such as with tool changes that take longer than the profile says. Prusa Connect and PrusaLink show the corrected time. There is no setting for it.
+
+          This has not been run on a printer. The correction has unit tests.
+
           ### Flashing
 
           Requires a printer with the appendix broken, as the build is unsigned.
 
-          Flash `coreone_indx_${VERSION}.bbf` from a USB drive, the same way as a stock firmware update.
+          Flash `coreone_indx_${VERSION}.bbf` from a USB drive, the same way as a stock firmware update. From a build that has it, Settings > System > Install Firmware does the same without a restart by hand.
 
           Do not flash this on a non-INDX Core One. Both variants report `PRINTER_TYPE 7` and share a bootloader, so nothing will stop you.
           EOF

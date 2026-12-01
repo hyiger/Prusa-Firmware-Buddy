@@ -6,6 +6,12 @@
 #include <warning_type.hpp>
 #include "client_response.hpp"
 #include <option/has_cancel_object.h>
+#include <option/has_layer_tracker.h>
+#include <option/has_delayed_start.h>
+#include <option/has_bed_mesh_map.h>
+#if HAS_BED_MESH_MAP()
+    #include "marlin_server_request.hpp"
+#endif
 #include <option/has_selftest.h>
 #include "Marlin/src/core/types.h"
 #include <option/has_selftest.h>
@@ -78,7 +84,32 @@ void set_flow_factor(uint16_t val, VirtualToolIndex tool);
 void set_z_offset(float val);
 void set_fan_check(bool val);
 
+#if HAS_LAYER_TRACKER()
+/// Pauses the print before the layer \p layer starts (the next one if it has started already). 0 cancels that.
+void set_pause_at_layer(uint16_t layer);
+
+/// Pauses the print before the first layer at or above the height \p z [mm]. 0 cancels that.
+void set_pause_at_z(float z);
+#endif
+
 void do_babysteps_Z(float offs);
+
+#if HAS_DELAYED_START()
+/// Makes the next print wait \p minutes once it is confirmed and checked, before it starts. 0 cancels that.
+void set_print_start_delay_min(uint16_t minutes);
+#endif
+
+#if HAS_BED_MESH_MAP()
+inline constexpr size_t bed_mesh_columns = GRID_MAX_POINTS_X;
+inline constexpr size_t bed_mesh_rows = GRID_MAX_POINTS_Y;
+
+using marlin_server::bed_mesh_point_unknown;
+
+/// Copies the last measured bed leveling mesh into \p target, which has to hold a point for each column of each row.
+/// The points are heights [um], going by rows from the front of the bed, each row from the left.
+/// All of them are unknown until the bed is measured for the first time.
+void read_bed_mesh(std::span<int16_t> target);
+#endif
 
 #if HAS_CANCEL_OBJECT()
 void set_object_cancelled(int object_id, bool set);

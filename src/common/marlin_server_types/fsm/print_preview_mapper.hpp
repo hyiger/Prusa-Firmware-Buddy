@@ -43,6 +43,9 @@ constexpr std::optional<ErrCode> map_print_preview_phase_to_error_code(const FSM
         // Reported to Connect via its own error code (the on-printer dialog uses the GUI frame text).
         return ErrCode::CONNECT_NOZZLE_CLEANER_MAY_OVERFILL;
 #endif
+#if HAS_DELAYED_START()
+    case PhasesPrintPreview::delayed_start:
+#endif
     case PhasesPrintPreview::loading:
     case PhasesPrintPreview::main_dialog:
     case PhasesPrintPreview::download_wait:

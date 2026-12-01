@@ -9,6 +9,7 @@
 #include <option/has_cancel_object.h>
 #include <option/has_tool_mapping.h>
 #include <option/has_spool_join.h>
+#include <option/has_layer_tracker.h>
 
 #if HAS_TOOLCHANGER()
     #include <module/prusa/toolchanger.h>
@@ -21,6 +22,9 @@
 #endif
 #if HAS_SPOOL_JOIN()
     #include <module/prusa/spool_join.hpp>
+#endif
+#if HAS_LAYER_TRACKER()
+    #include <feature/layer_tracker/layer_tracker.hpp>
 #endif
 
 #include <Marlin/src/core/types.h>
@@ -192,6 +196,9 @@ struct state_t {
 
 #if HAS_CANCEL_OBJECT()
     buddy::CancelObject::State cancel_object;
+#endif
+#if HAS_LAYER_TRACKER()
+    buddy::LayerTracker::State layer_tracker;
 #endif
 #if HAS_TOOL_MAPPING()
     ToolMapper::serialized_state_t tool_mapping;

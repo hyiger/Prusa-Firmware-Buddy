@@ -79,6 +79,30 @@ endif()
 
 add_subdirectory(print_status_message)
 
+if(HAS_LAYER_TRACKER)
+  add_subdirectory(layer_tracker)
+endif()
+
+if(HAS_PRINT_HISTORY)
+  add_subdirectory(print_history)
+endif()
+
+if(HAS_FIRMWARE_INSTALL)
+  add_subdirectory(firmware_install)
+endif()
+
+if(HAS_SETTINGS_BACKUP)
+  add_subdirectory(settings_backup)
+endif()
+
+if(HAS_QUIET_HOURS)
+  add_subdirectory(quiet_hours)
+endif()
+
+if(HAS_PRINT_TIME_CORRECTION)
+  add_subdirectory(print_time_correction)
+endif()
+
 if(HAS_AUTO_RETRACT)
   add_subdirectory(auto_retract)
 endif()

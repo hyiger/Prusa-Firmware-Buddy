@@ -14,6 +14,16 @@
 #include <option/has_mmu2.h>
 #include <option/has_coldpull.h>
 #include <option/has_sheet_profiles.h>
+#include <option/has_bed_mesh_map.h>
+#include <option/has_delayed_start.h>
+#include <option/has_macros_menu.h>
+#if HAS_MACROS_MENU()
+    #include <screen/screen_macros.hpp>
+#endif
+#include "MItem_print.hpp"
+#if HAS_BED_MESH_MAP()
+    #include <screen/screen_bed_mesh.hpp>
+#endif
 #include <printers.h>
 #include "MItem_mmu.hpp"
 #include <device/board.h>
@@ -31,6 +41,9 @@ using ScreenMenuControlSpec = ScreenMenu<EFooter::On,
 #if BUDDY_ENABLE_CONNECT()
     MI_SET_READY,
 #endif
+#if HAS_DELAYED_START()
+    MI_PRINT_START_DELAY,
+#endif
     MI_TEMPERATURE_AND_FANS,
     MI_AUTO_HOME,
 #if HAS_TOOLCHANGER()
@@ -46,6 +59,12 @@ using ScreenMenuControlSpec = ScreenMenu<EFooter::On,
     MI_CLEAN_NOZZLES,
 #endif
     MI_LIVE_ADJUST_Z,
+#if HAS_BED_MESH_MAP()
+    MI_BED_MESH,
+#endif
+#if HAS_MACROS_MENU()
+    MI_MACROS,
+#endif
 #if XL_ENCLOSURE_SUPPORT()
     MI_ENCLOSURE_ENABLE,
     MI_ENCLOSURE,
