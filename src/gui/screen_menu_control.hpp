@@ -16,6 +16,10 @@
 #include <option/has_sheet_profiles.h>
 #include <option/has_bed_mesh_map.h>
 #include <option/has_delayed_start.h>
+#include <option/has_macros_menu.h>
+#if HAS_MACROS_MENU()
+    #include <screen/screen_macros.hpp>
+#endif
 #include "MItem_print.hpp"
 #if HAS_BED_MESH_MAP()
     #include <screen/screen_bed_mesh.hpp>
@@ -56,6 +60,9 @@ using ScreenMenuControlSpec = ScreenMenu<EFooter::On,
     MI_LIVE_ADJUST_Z,
 #if HAS_BED_MESH_MAP()
     MI_BED_MESH,
+#endif
+#if HAS_MACROS_MENU()
+    MI_MACROS,
 #endif
 #if XL_ENCLOSURE_SUPPORT()
     MI_ENCLOSURE_ENABLE,
