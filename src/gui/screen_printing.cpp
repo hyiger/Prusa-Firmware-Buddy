@@ -528,6 +528,9 @@ bool screen_printing_data_t::update_validities() {
     update_validity(CurrentlyShowing::end_time, new_end_time_valid);
     update_validity(CurrentlyShowing::remaining_time, new_remaining_time_valid);
     update_validity(CurrentlyShowing::time_to_change, new_time_to_change_valid);
+    #if HAS_LAYER_TRACKER()
+    update_validity(CurrentlyShowing::layer, marlin_vars().print_layer > 0);
+    #endif
 
     return changed;
 }
@@ -622,14 +625,27 @@ void screen_printing_data_t::updateTimes() {
         w_etime_label.SetText(_("Next change in"));
         PrintTime::print_formatted_duration(time_to_change, w_etime_value_buffer);
         break;
+
+    #if HAS_LAYER_TRACKER()
+    case CurrentlyShowing::layer:
+        w_etime_label.SetText(_("Layer"));
+        snprintf(w_etime_value_buffer.data(), w_etime_value_buffer.size(), "%u (%.2f mm)", static_cast<unsigned>(marlin_vars().print_layer.get()), static_cast<double>(marlin_vars().max_printed_z.get()));
+        break;
+    #endif
+
     case CurrentlyShowing::_count:
         debug_assert(false); // invalid value, should never happen
         break;
     }
 
     // Add unknown marker
-    // (time since start is always exact, not influenced by the print speed)
-    if (marlin_vars().print_speed != 100 && currently_showing != CurrentlyShowing::time_since_start) {
+    // (time since start and the layer are always exact, not influenced by the print speed)
+    const bool is_estimate = currently_showing != CurrentlyShowing::time_since_start
+    #if HAS_LAYER_TRACKER()
+        && currently_showing != CurrentlyShowing::layer
+    #endif
+        ;
+    if (marlin_vars().print_speed != 100 && is_estimate) {
         strlcat(w_etime_value_buffer.data(), "?", w_etime_value_buffer.size());
     }
 

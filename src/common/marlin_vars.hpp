@@ -19,6 +19,7 @@
 #include <utils/uncopyable.hpp>
 
 #include <option/has_cancel_object.h>
+#include <option/has_layer_tracker.h>
 #include <option/has_mmu2.h>
 
 #if BOARD_IS_DWARF()
@@ -316,6 +317,9 @@ public:
     MarlinVariable<float> native_curr_pos[4]; ///< current position XYZE (native coordinates) [mm]
     MarlinVariable<float> logical_curr_pos[4]; ///< current position XYZE (logical coordinates) [mm]
     MarlinVariable<float> max_printed_z; ///< native (pre-MBL) Z high-water mark; see Planner::max_printed_z
+#if HAS_LAYER_TRACKER()
+    MarlinVariable<float> pause_at_z; ///< The print pauses before the first layer at or above this height [mm], 0 = no such pause
+#endif
 
     MarlinVariable<float> temp_bed; // bed temperature [C]
     MarlinVariable<int16_t> target_bed; // bed target temperature [C]
@@ -354,6 +358,10 @@ public:
     // 2B base types
     MarlinVariable<uint16_t> print_speed; // printing speed factor [%]
     MarlinVariable<uint16_t> job_id; // print job id incremented at every print start(for connect)
+#if HAS_LAYER_TRACKER()
+    MarlinVariable<uint16_t> print_layer; ///< Number of the layer being printed, counted from 1. 0 = nothing printed yet
+    MarlinVariable<uint16_t> pause_at_layer; ///< The print pauses before this layer starts, 0 = no such pause
+#endif
     MarlinVariable<uint16_t> enabled_bedlet_mask; // enabled bedlet mask 1 - enabled, 0 disabled
     MarlinVariable<uint16_t> extrude_min_temp; // See marlin's cold extrusion temperature set via M302
 #if HAS_MMU2()

@@ -424,6 +424,14 @@ void set_z_offset(float val) {
 void set_fan_check(bool val) {
     return marlin_set_variable(marlin_vars().fan_check_enabled, static_cast<uint8_t>(val));
 }
+#if HAS_LAYER_TRACKER()
+void set_pause_at_layer(uint16_t layer) {
+    return marlin_set_variable(marlin_vars().pause_at_layer, layer);
+}
+void set_pause_at_z(float z) {
+    return marlin_set_variable(marlin_vars().pause_at_z, z);
+}
+#endif
 
 #if HAS_CANCEL_OBJECT()
 void set_object_cancelled(int object_id, bool set) {

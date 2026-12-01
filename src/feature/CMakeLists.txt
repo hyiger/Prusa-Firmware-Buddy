@@ -79,6 +79,10 @@ endif()
 
 add_subdirectory(print_status_message)
 
+if(HAS_LAYER_TRACKER)
+  add_subdirectory(layer_tracker)
+endif()
+
 if(HAS_AUTO_RETRACT)
   add_subdirectory(auto_retract)
 endif()

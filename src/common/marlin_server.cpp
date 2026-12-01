@@ -33,6 +33,10 @@
 #include <usb_host.h>
 #include <lfn.h>
 #include <media_prefetch/media_prefetch.hpp>
+#include <option/has_layer_tracker.h>
+#if HAS_LAYER_TRACKER()
+    #include <feature/layer_tracker/layer_tracker.hpp>
+#endif
 #include <gcode/gcode_reader_restore_info.hpp>
 #include <dirent.h>
 #include <raii/scope_guard.hpp>
@@ -369,6 +373,10 @@ namespace {
         /// This does that
         bool skip_gcode : 1 = false;
 
+        /// Media position of a gcode that returned without doing anything to let the print pause in front of it.
+        /// A pause at this position must not skip the gcode on resume.
+        uint32_t unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
+
         /// Whether file open was reported on the serial line.
         /// We cannot do this directly when calling media_prefecth start, we need to wait till we have file size estimate
         bool file_open_reported : 1 = false;
@@ -535,9 +543,10 @@ namespace {
                 break;
 
             case Pause_Type::Pause:
-                print_state.skip_gcode = true;
+                print_state.skip_gcode = (print_state.unexecuted_gcode_sdpos != media_position());
                 break;
             }
+            print_state.unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
 
             media_prefetch.stop();
             queue.clear();
@@ -1218,6 +1227,10 @@ void static finalize_print(bool finished) {
 
     media_prefetch.stop();
 
+#if HAS_LAYER_TRACKER()
+    buddy::layer_tracker().clear_pauses();
+#endif
+
     marlin_vars().print_end_time = time(nullptr);
     marlin_vars().add_job_result(job_id, finished ? marlin_vars_t::JobInfo::JobResult::finished : marlin_vars_t::JobInfo::JobResult::aborted);
 #if HAS_E2EE_SUPPORT()
@@ -1708,6 +1721,36 @@ void print_pause(void) {
         break;
     }
 }
+
+#if HAS_LAYER_TRACKER()
+bool before_print_extrusion(float z_start, float z_end) {
+    auto &tracker = buddy::layer_tracker();
+
+    if (!tracker.is_pause_due(z_start, z_end)) {
+        tracker.on_extrusion(z_start, z_end);
+        return true;
+    }
+
+    if (server.print_state != State::Printing && server.print_state != State::Finishing_WaitIdle) {
+        // The print cannot be paused now (it might be pausing already).
+        // The layer is not counted, so the next extrusion gets here again.
+        return true;
+    }
+
+    tracker.clear_pauses();
+    print_pause();
+
+    if (!server.print_is_serial && GCodeQueue::executing_first_at_sdpos) {
+        // Pause in front of the gcode, it starts the layer once it is read again on resume
+        print_state.unexecuted_gcode_sdpos = media_position();
+        return false;
+    }
+
+    // The gcode cannot be read again, so the pause comes after it
+    tracker.on_extrusion(z_start, z_end);
+    return true;
+}
+#endif
 
 #if HAS_CRASH_DETECTION()
 /**
@@ -2367,6 +2410,10 @@ static void _server_print_loop(void) {
         server.mmu_maintenance_checked = false;
 #endif
         planner.max_printed_z = 0;
+        print_state.unexecuted_gcode_sdpos = GCodeQueue::SDPOS_INVALID;
+#if HAS_LAYER_TRACKER()
+        buddy::layer_tracker().reset();
+#endif
 
         if (!server.print_is_serial) {
             feedrate_percentage = 100;
@@ -3673,6 +3720,15 @@ static void _server_update_vars() {
     marlin_vars().travel_acceleration = planner.settings.travel_acceleration;
     marlin_vars().max_printed_z = planner.max_printed_z;
 
+#if HAS_LAYER_TRACKER()
+    {
+        const auto &layers = buddy::layer_tracker().state();
+        marlin_vars().print_layer = layers.layer;
+        marlin_vars().pause_at_layer = layers.pause_at_layer;
+        marlin_vars().pause_at_z = layers.pause_at_z;
+    }
+#endif
+
     uint8_t mmu2State =
 #if HAS_MMU2()
         uint8_t(MMU2::mmu2.State());
@@ -3874,6 +3930,18 @@ static void _server_set_var(const Request &request) {
         feedrate_percentage = (int16_t)marlin_vars().print_speed;
         return;
     }
+#if HAS_LAYER_TRACKER()
+    if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().pause_at_layer)) {
+        marlin_vars().pause_at_layer = request.set_variable.uint32_value;
+        buddy::layer_tracker().set_pause_at_layer(marlin_vars().pause_at_layer);
+        return;
+    }
+    if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().pause_at_z)) {
+        marlin_vars().pause_at_z = request.set_variable.float_value;
+        buddy::layer_tracker().set_pause_at_z(marlin_vars().pause_at_z);
+        return;
+    }
+#endif
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().fan_check_enabled)) {
         marlin_vars().fan_check_enabled = request.set_variable.uint32_value;
         return;

@@ -5,6 +5,7 @@
 #include "i18n.h"
 #include <guiconfig/guiconfig.h>
 #include <option/has_indx.h>
+#include <option/has_layer_tracker.h>
 #include <WindowItemFormatableLabel.hpp>
 
 /// Nozzle target temperature (adjustable spin)
@@ -77,6 +78,32 @@ public:
     MI_PRINTFAN();
     virtual void OnClick() override;
 };
+
+#if HAS_LAYER_TRACKER()
+/// Pauses the print before the selected layer starts (adjustable spin)
+class MI_PAUSE_AT_LAYER : private NumericInputConfigHolder, public WiSpin {
+    constexpr static const char *label = N_("Pause at Layer");
+
+public:
+    MI_PAUSE_AT_LAYER();
+
+protected:
+    void OnClick() override;
+    void Loop() override;
+};
+
+/// Pauses the print before the first layer at or above the selected height (adjustable spin)
+class MI_PAUSE_AT_HEIGHT : private NumericInputConfigHolder, public WiSpin {
+    constexpr static const char *label = N_("Pause at Height");
+
+public:
+    MI_PAUSE_AT_HEIGHT();
+
+protected:
+    void OnClick() override;
+    void Loop() override;
+};
+#endif
 
 #if HAS_INDX()
 class MI_DOCKFAN : public WiSpin {

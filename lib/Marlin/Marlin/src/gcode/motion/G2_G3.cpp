@@ -31,6 +31,11 @@
 #include "../../module/temperature.h"
 #include "feature/precise_stepping/internal.hpp"
 
+#include <option/has_layer_tracker.h>
+#if HAS_LAYER_TRACKER()
+  #include <marlin_server.hpp>
+#endif
+
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
   #include <feature/cancel_object/cancel_object.hpp>
@@ -453,6 +458,11 @@ void GcodeSuite::G2_G3(const bool clockwise) {
 
   if (TERN0(HAS_CANCEL_OBJECT(), buddy::cancel_object().is_current_object_cancelled())) {
     // Canceling an object, skip arc move
+  #if HAS_LAYER_TRACKER()
+  } else if (destination.e > current_position.e && is_xy_in_print_region(destination.xy())
+      && !marlin_server::before_print_extrusion(current_position.z, destination.z)) {
+    // The print pauses in front of this move, it will be read again on resume
+  #endif
   } else if (arc_offset != xy_pos_t{0, 0}) {
 
     #if ENABLED(ARC_P_CIRCLES)

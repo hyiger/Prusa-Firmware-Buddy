@@ -26,6 +26,7 @@
 #include <option/has_indx.h>
 #include <option/has_wastebin_fill_tracking.h>
 #include <option/has_lights_menu.h>
+#include <option/has_layer_tracker.h>
 #include <device/board.h>
 #include <gui/screen/screen_m600.hpp>
 
@@ -62,6 +63,10 @@ using ScreenMenuTune__ = ScreenMenu<EFooter::On, MI_RETURN,
 
 #if HAS_CANCEL_OBJECT()
     MI_CO_CANCEL_OBJECT,
+#endif
+#if HAS_LAYER_TRACKER()
+    MI_PAUSE_AT_LAYER,
+    MI_PAUSE_AT_HEIGHT,
 #endif
     MI_SPEED,
     MI_NOZZLE_TARGET_TEMP,

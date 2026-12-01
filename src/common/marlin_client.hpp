@@ -6,6 +6,7 @@
 #include <warning_type.hpp>
 #include "client_response.hpp"
 #include <option/has_cancel_object.h>
+#include <option/has_layer_tracker.h>
 #include <option/has_selftest.h>
 #include "Marlin/src/core/types.h"
 #include <option/has_selftest.h>
@@ -77,6 +78,14 @@ void set_print_speed(uint16_t val);
 void set_flow_factor(uint16_t val, VirtualToolIndex tool);
 void set_z_offset(float val);
 void set_fan_check(bool val);
+
+#if HAS_LAYER_TRACKER()
+/// Pauses the print before the layer \p layer starts (the next one if it has started already). 0 cancels that.
+void set_pause_at_layer(uint16_t layer);
+
+/// Pauses the print before the first layer at or above the height \p z [mm]. 0 cancels that.
+void set_pause_at_z(float z);
+#endif
 
 void do_babysteps_Z(float offs);
 
