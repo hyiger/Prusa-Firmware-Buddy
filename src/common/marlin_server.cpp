@@ -3814,6 +3814,25 @@ static void _server_update_vars() {
     marlin_vars().media_size_estimate = prefetch_metrics.stream_size_estimate;
 }
 
+#if HAS_BED_MESH_MAP()
+/// Copies the bed leveling mesh to \p target, the way marlin_client::read_bed_mesh describes
+static void read_bed_mesh(std::span<int16_t> target) {
+    if (target.size() != GRID_MAX_POINTS_X * GRID_MAX_POINTS_Y) {
+        std::ranges::fill(target, bed_mesh_point_unknown);
+        return;
+    }
+
+    for (size_t y = 0; y < GRID_MAX_POINTS_Y; y++) {
+        for (size_t x = 0; x < GRID_MAX_POINTS_X; x++) {
+            const float z = ubl.z_values[x][y];
+            target[y * GRID_MAX_POINTS_X + x] = std::isnan(z)
+                ? bed_mesh_point_unknown
+                : static_cast<int16_t>(std::clamp<float>(std::round(z * 1000), -INT16_MAX, INT16_MAX));
+        }
+    }
+}
+#endif
+
 static bool _process_server_valid_request(const Request &request) {
     switch (request.type) {
     case Request::Type::Gcode:
@@ -3844,6 +3863,11 @@ static bool _process_server_valid_request(const Request &request) {
     case Request::Type::PrintStart:
         print_start(request.print_start.filename, GCodeReaderPosition(), request.print_start.skip_preview, request.print_start.reset_tool_mapping);
         return true;
+#if HAS_BED_MESH_MAP()
+    case Request::Type::ReadBedMesh:
+        read_bed_mesh({ request.bed_mesh.target, request.bed_mesh.count });
+        return true;
+#endif
     case Request::Type::SetWarning:
         set_warning(request.warning_type);
         return true;

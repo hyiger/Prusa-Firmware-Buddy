@@ -43,6 +43,10 @@ if(HAS_FIRMWARE_INSTALL)
   target_sources(firmware PRIVATE screen_firmware_install.cpp)
 endif()
 
+if(HAS_BED_MESH_MAP)
+  target_sources(firmware PRIVATE screen_bed_mesh.cpp)
+endif()
+
 if(HAS_MMU2)
   target_sources(firmware PRIVATE screen_hw_mmu.cpp screen_menu_mmu_preload_all.cpp)
 endif()

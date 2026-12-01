@@ -14,6 +14,10 @@
 #include <option/has_mmu2.h>
 #include <option/has_coldpull.h>
 #include <option/has_sheet_profiles.h>
+#include <option/has_bed_mesh_map.h>
+#if HAS_BED_MESH_MAP()
+    #include <screen/screen_bed_mesh.hpp>
+#endif
 #include <printers.h>
 #include "MItem_mmu.hpp"
 #include <device/board.h>
@@ -45,6 +49,9 @@ using ScreenMenuControlSpec = ScreenMenu<EFooter::On,
     MI_FIX_STUCK_NOZZLE,
 #endif
     MI_LIVE_ADJUST_Z,
+#if HAS_BED_MESH_MAP()
+    MI_BED_MESH,
+#endif
 #if XL_ENCLOSURE_SUPPORT()
     MI_ENCLOSURE_ENABLE,
     MI_ENCLOSURE,

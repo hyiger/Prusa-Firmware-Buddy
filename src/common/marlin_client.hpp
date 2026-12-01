@@ -7,6 +7,10 @@
 #include "client_response.hpp"
 #include <option/has_cancel_object.h>
 #include <option/has_layer_tracker.h>
+#include <option/has_bed_mesh_map.h>
+#if HAS_BED_MESH_MAP()
+    #include "marlin_server_request.hpp"
+#endif
 #include <option/has_selftest.h>
 #include "Marlin/src/core/types.h"
 #include <option/has_selftest.h>
@@ -88,6 +92,17 @@ void set_pause_at_z(float z);
 #endif
 
 void do_babysteps_Z(float offs);
+
+#if HAS_BED_MESH_MAP()
+inline constexpr size_t bed_mesh_columns = GRID_MAX_POINTS_X;
+inline constexpr size_t bed_mesh_rows = GRID_MAX_POINTS_Y;
+
+using marlin_server::bed_mesh_point_unknown;
+
+/// Copies the bed leveling mesh into \p target, which has to hold a point for each column of each row.
+/// The points are heights [um], going by rows from the front of the bed, each row from the left.
+void read_bed_mesh(std::span<int16_t> target);
+#endif
 
 #if HAS_CANCEL_OBJECT()
 void set_object_cancelled(int object_id, bool set);

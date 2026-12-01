@@ -433,6 +433,15 @@ void set_pause_at_z(float z) {
 }
 #endif
 
+#if HAS_BED_MESH_MAP()
+void read_bed_mesh(std::span<int16_t> target) {
+    Request request;
+    request.type = Request::Type::ReadBedMesh;
+    request.bed_mesh = { .target = target.data(), .count = target.size() };
+    _send_request_to_server_and_wait(request);
+}
+#endif
+
 #if HAS_CANCEL_OBJECT()
 void set_object_cancelled(int object_id, bool set) {
     Request request;
