@@ -287,7 +287,7 @@ jobs:
 
           `M1970` does the same from G-code: `M1970 T2` cleans the nozzle of the third tool, and `M1970 F255` those of all eight, with `F` as a bitset of the tools. `S` sets one temperature for all of them. It does nothing during a print, or before the nozzle cleaner is calibrated, which the menu offers to do first.
 
-          Once started, it runs to its end: there is no button to stop it. If the printer can't pick up a tool, it shows a Tool Not Picked warning and leaves out the tools that remain.
+          Once started, it runs to its end: there is no button to stop it. If the printer can't pick up a tool, it shows a Tool Not Picked warning and leaves out the tools that remain. If it stops for another reason, such as a tool that does not come off the head at its dock, the screen says which tool is still on the head. A run started with `M1970` from elsewhere shows only the warning.
 
           This has not been tested on a printer yet. Whether the wipe takes everything off at the printing temperature, and how long a tool takes, is not known.
 
