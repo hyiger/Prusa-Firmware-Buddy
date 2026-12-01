@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <bsod/bsod.h>
 #include <logging/log.hpp>
+#include <option/has_firmware_install.h>
 
 LOG_COMPONENT_REF(transfers);
 
@@ -328,7 +329,7 @@ namespace {
 } // namespace
 
 GcodeUpload::Result GcodeUpload::check_filename(const char *filename) const {
-    if (!filename_is_printable(filename)) {
+    if (!filename_is_printable(filename) && !(option::has_firmware_install && filename_is_firmware(filename))) {
         return make_tuple(Status::UnsupportedMediaType, "Not a GCODE");
     }
 

@@ -424,6 +424,29 @@ void set_z_offset(float val) {
 void set_fan_check(bool val) {
     return marlin_set_variable(marlin_vars().fan_check_enabled, static_cast<uint8_t>(val));
 }
+#if HAS_LAYER_TRACKER()
+void set_pause_at_layer(uint16_t layer) {
+    return marlin_set_variable(marlin_vars().pause_at_layer, layer);
+}
+void set_pause_at_z(float z) {
+    return marlin_set_variable(marlin_vars().pause_at_z, z);
+}
+#endif
+
+#if HAS_DELAYED_START()
+void set_print_start_delay_min(uint16_t minutes) {
+    return marlin_set_variable(marlin_vars().print_start_delay_min, minutes);
+}
+#endif
+
+#if HAS_BED_MESH_MAP()
+void read_bed_mesh(std::span<int16_t> target) {
+    Request request;
+    request.type = Request::Type::ReadBedMesh;
+    request.bed_mesh = { .target = target.data(), .count = target.size() };
+    _send_request_to_server_and_wait(request);
+}
+#endif
 
 #if HAS_CANCEL_OBJECT()
 void set_object_cancelled(int object_id, bool set) {

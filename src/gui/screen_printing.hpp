@@ -12,6 +12,7 @@
 #include <guiconfig/guiconfig.h>
 #include <buddy/filename_defs.hpp>
 #include <option/developer_mode.h>
+#include <option/has_layer_tracker.h>
 #include <array>
 #include <window_progress.hpp>
 #include "screen_printing_end_result.hpp"
@@ -109,6 +110,9 @@ class screen_printing_data_t : public ScreenPrintingModel {
         end_time, // 'date' of end of print
         time_to_change, // m600 / m601
         time_since_start, // real printing time since start
+    #if HAS_LAYER_TRACKER()
+        layer, // number and height of the layer being printed
+    #endif
         _count,
     };
 
@@ -124,6 +128,9 @@ class screen_printing_data_t : public ScreenPrintingModel {
             { CurrentlyShowing::end_time, { true, 1 } },
             { CurrentlyShowing::time_to_change, { true, 2 } },
             { CurrentlyShowing::time_since_start, { true, 3 } },
+    #if HAS_LAYER_TRACKER()
+            { CurrentlyShowing::layer, { true, 4 } },
+    #endif
         }
     };
 #endif

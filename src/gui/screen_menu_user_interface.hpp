@@ -8,6 +8,7 @@
 #include <screen_menu_footer_settings.hpp>
 
 #include <option/has_tool_mapping.h>
+#include <option/has_quiet_hours.h>
 
 #include <option/has_touch.h>
 #if HAS_TOUCH()
@@ -20,6 +21,11 @@ using ScreenMenuUserInterface__ = BasicScreenMenu<
     MI_SORT_FILES,
     MI_PRINT_PROGRESS_TIME,
     MI_TIMEOUT,
+#if HAS_QUIET_HOURS()
+    MI_QUIET_HOURS,
+    MI_QUIET_HOURS_START,
+    MI_QUIET_HOURS_END,
+#endif
     MI_FILAMENT_CHANGE_PREHEAT_ALL,
 #if HAS_TOOL_MAPPING()
     MI_TOOL_MAPPING_PRESET,

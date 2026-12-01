@@ -2,6 +2,7 @@
 #include <logging/log.hpp>
 
 static const long bbf_firmware_size_offset = 96;
+static const long bbf_firmware_version_offset = 100;
 static const long bbf_firmware_code_offset = 576;
 
 bool buddy::bbf::seek_to_tlv_entry(FILE *bbf, TLVType type, uint32_t &length) {
@@ -32,4 +33,19 @@ bool buddy::bbf::seek_to_tlv_entry(FILE *bbf, TLVType type, uint32_t &length) {
         }
     }
     return false;
+}
+
+bool buddy::bbf::read_firmware_version(FILE *bbf, FirmwareVersion &version) {
+    // major, minor, patch, build number (little endian), prerelease padded with zeros
+    std::array<uint8_t, 10> raw;
+    if (fseek(bbf, bbf_firmware_version_offset, SEEK_SET) != 0 || fread(raw.data(), 1, raw.size(), bbf) != raw.size()) {
+        return false;
+    }
+
+    version.major = raw[0];
+    version.minor = raw[1];
+    version.patch = raw[2];
+    version.build_number = static_cast<uint16_t>(raw[3] | (raw[4] << 8));
+    version.prerelease = { static_cast<char>(raw[5]), static_cast<char>(raw[6]), static_cast<char>(raw[7]), static_cast<char>(raw[8]), static_cast<char>(raw[9]), '\0' };
+    return true;
 }

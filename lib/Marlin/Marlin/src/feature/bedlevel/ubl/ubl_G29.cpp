@@ -25,6 +25,10 @@
 #include <option/has_crash_detection.h>
 #include <option/has_indx.h>
 #include <option/has_power_panic.h>
+#include <option/has_bed_mesh_map.h>
+#if HAS_BED_MESH_MAP()
+  #include <marlin_server.hpp>
+#endif
 
 #if ENABLED(AUTO_BED_LEVELING_UBL)
 
@@ -936,6 +940,12 @@
       // prepare for PP only when successful
       if (!planner.draining())
         power_panic::prepare();
+      #endif
+
+      #if HAS_BED_MESH_MAP()
+      // The mesh is cleared when the print ends
+      if (!planner.draining())
+        marlin_server::bed_mesh_measured();
       #endif
     }
     else if (parser.seen('D')) {

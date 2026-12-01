@@ -6,6 +6,7 @@
 #include <option/has_tool_mapping.h>
 #include <option/has_e2ee_support.h>
 #include <option/has_wastebin_fill_tracking.h>
+#include <option/has_delayed_start.h>
 
 enum class PhasesPrintPreview : PhaseUnderlyingType {
     loading,
@@ -30,6 +31,9 @@ enum class PhasesPrintPreview : PhaseUnderlyingType {
 #endif
 #if HAS_WASTEBIN_FILL_TRACKING()
     wastebin_overfill_warning, ///< The print is likely to overfill the nozzle-cleaner wastebin
+#endif
+#if HAS_DELAYED_START()
+    delayed_start, ///< Waiting for the time the print is to start at. The data is the number of minutes left (uint16_t).
 #endif
     file_error, ///< Something is wrong with the gcode file
     _last = file_error
@@ -96,6 +100,9 @@ inline constexpr EnumArray<PhasesPrintPreview, PhaseResponses, CountPhases<Phase
                                                              Response::Ignore,
                                                              Response::Empty,
                                                          } },
+#endif
+#if HAS_DELAYED_START()
+        { PhasesPrintPreview::delayed_start, { Response::Print, Response::Abort } },
 #endif
         { PhasesPrintPreview::file_error, {
                                               Response::Abort,

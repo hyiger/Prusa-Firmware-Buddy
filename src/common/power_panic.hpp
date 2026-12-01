@@ -17,6 +17,9 @@ bool state_stored();
 // Return the SFN media path of the print to be resumed
 const char *stored_media_path();
 
+/// \returns what the odometer of extruded filament was showing before the print to be resumed started [mm]
+float print_start_extruded_mm();
+
 // Clear existing stored state, reset internal state
 void reset_state();
 

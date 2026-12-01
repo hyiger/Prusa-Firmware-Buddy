@@ -28,6 +28,7 @@
 #if HAS_WASTEBIN_FILL_TRACKING()
     #include <feature/wastebin_watcher/wastebin_watcher.hpp>
 #endif
+#include <option/has_delayed_start.h>
 
 #include <static_alocation_ptr.hpp>
 #include <bsod/bsod.h>
@@ -130,6 +131,28 @@ private:
 };
 #endif
 
+#if HAS_DELAYED_START()
+/// Counts down to the start of a delayed print
+class FrameDelayedStart : FramePrompt {
+public:
+    FrameDelayedStart(window_frame_t *parent)
+        : FramePrompt(parent, Phase::delayed_start, _("Delayed start"), {}) {}
+
+    void update(fsm::PhaseData data) {
+        const auto remaining_min = fsm::deserialize_data<uint16_t>(data);
+        if (remaining_min == 0) {
+            // The time left has not been told yet
+            return;
+        }
+        info.SetText(_(text).formatted(params_, static_cast<unsigned>(remaining_min / 60), static_cast<unsigned>(remaining_min % 60)));
+    }
+
+private:
+    static constexpr const char *text = N_("The print starts in %u h %u min.\n\nThe nozzle and the bed are not heated until then.");
+    StringViewUtf8Parameters<12> params_;
+};
+#endif
+
 } // namespace frames
 
 namespace {
@@ -156,6 +179,9 @@ using Frames = FrameDefinitionList<ScreenPrintPreview::FrameStorage,
 #endif
 #if HAS_WASTEBIN_FILL_TRACKING()
     FrameDefinition<Phase::wastebin_overfill_warning, frames::FrameWastebinOverfill>,
+#endif
+#if HAS_DELAYED_START()
+    FrameDefinition<Phase::delayed_start, frames::FrameDelayedStart>,
 #endif
     FrameDefinition<Phase::file_error, FramePrompt, Phase::file_error, map_print_preview_phase_to_error_code>>;
 

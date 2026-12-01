@@ -69,11 +69,11 @@
 #include <option/has_gantry_squareness_check.h>
 #include <option/has_htcontroller.h>
 #include <option/has_indx.h>
-#include <option/has_wastebin_counter.h>
 #include <option/has_filament_slots.h>
 #if HAS_FILAMENT_SLOTS()
     #include <filament_library.hpp>
 #endif
+#include <option/has_wastebin_counter.h>
 #include <option/has_wastebin_fill_tracking.h>
 #include <option/has_side_fsensor.h>
 #include <option/has_side_fsensor_invertible.h>
@@ -126,6 +126,7 @@
 #endif
 
 #include <option/has_side_fsensor_remap.h>
+#include <option/has_quiet_hours.h>
 #if HAS_SIDE_FSENSOR_REMAP()
     #include <feature/filament_sensor/filament_sensors_remap_data.hpp>
 #endif
@@ -274,6 +275,13 @@ struct CurrentStore
     StoreItem<uint16_t, defaults::language, ItemFlag::user_interface, journal::hash("Language")> language;
     StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("File Sort")> file_sort; // filebrowser file sort options
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Menu Timeout")> menu_timeout; // on / off menu timeout flag
+#if HAS_QUIET_HOURS()
+    StoreItem<bool, false, ItemFlag::user_interface, journal::hash("Quiet Hours Enabled")> quiet_hours_enabled;
+    /// Hour of the day the quiet hours start with
+    StoreItem<uint8_t, 22, ItemFlag::user_interface, journal::hash("Quiet Hours Start")> quiet_hours_start_hour;
+    /// Hour of the day the quiet hours end before
+    StoreItem<uint8_t, 7, ItemFlag::user_interface, journal::hash("Quiet Hours End")> quiet_hours_end_hour;
+#endif
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Devhash in QR")> devhash_in_qr; // on / off sending UID in QR
 
     static constexpr auto footer_setting_hashes = stdext::array_sub_copy<FOOTER_ITEMS_PER_LINE__>(std::to_array<uint16_t>({
@@ -1115,6 +1123,9 @@ struct DeprecatedStore
     : public journal::DeprecatedStoreConfig<journal::Backend>
 #endif
 {
+    // The display dims with the lights now, see lights_dimming_mode
+    StoreItem<uint8_t, 0, journal::hash("Display Sleep Timeout")> display_sleep_timeout_min;
+
     // Types removed — keeping hashes for collision prevention
     // StoreItem<SelftestResult_pre_23, defaults::selftest_result_pre_23, journal::hash("Selftest Result")> selftest_result_pre_23;
     // StoreItem<SelftestResult_pre_gears, defaults::selftest_result_pre_gears, journal::hash("Selftest Result V23")> selftest_result_pre_gears;

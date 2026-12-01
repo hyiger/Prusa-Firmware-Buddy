@@ -20,6 +20,12 @@
 #include <buddy/filename_defs.hpp>
 #include <state/printer_state.hpp>
 
+#include <option/has_firmware_install.h>
+#if HAS_FIRMWARE_INSTALL()
+    #include <feature/firmware_install/firmware_install.hpp>
+    #include <filename_type.hpp>
+#endif
+
 #include <ctime>
 #include <cstring>
 #include <cstdio>
@@ -307,6 +313,14 @@ StartPrintResult wui_start_print(std::span<char> filename, bool autostart_if_abl
 }
 
 bool wui_uploaded_gcode(std::span<char> filename, bool start_print) {
+#if HAS_FIRMWARE_INSTALL()
+    if (filename_is_firmware(filename.data())) {
+        // Nothing to print. The user is offered to install it instead.
+        firmware_install::notify_file_uploaded();
+        return true;
+    }
+#endif
+
     StartPrintResult res = wui_start_print(filename, start_print);
 
     return (res != StartPrintResult::Failed);

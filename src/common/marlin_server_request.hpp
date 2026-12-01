@@ -7,10 +7,16 @@
 #include <warning_type.hpp>
 #include <option/has_selftest.h>
 #include <option/has_cancel_object.h>
+#include <option/has_bed_mesh_map.h>
 #include <selftest/selftest_data.hpp>
 #include <buddy/filename_defs.hpp>
 
 namespace marlin_server {
+
+#if HAS_BED_MESH_MAP()
+/// What reading the bed leveling mesh gives for a point that has not been measured
+inline constexpr int16_t bed_mesh_point_unknown = INT16_MIN;
+#endif
 
 /// marlin_client -> marlin_server request
 struct Request {
@@ -27,6 +33,9 @@ struct Request {
         CancelObjectID,
         UncancelObjectID,
         SetWarning,
+#if HAS_BED_MESH_MAP()
+        ReadBedMesh,
+#endif
     };
 
     union {
@@ -53,6 +62,12 @@ struct Request {
             ResetToolMapping reset_tool_mapping : 1;
         } print_start; // Type::PrintStart
         WarningType warning_type;
+#if HAS_BED_MESH_MAP()
+        struct {
+            int16_t *target;
+            size_t count;
+        } bed_mesh; // Type::ReadBedMesh
+#endif
     };
 
     /// if it is set to 1, then the marlin server sends an acknowledge (default)

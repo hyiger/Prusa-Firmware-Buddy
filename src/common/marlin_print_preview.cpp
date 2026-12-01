@@ -176,6 +176,11 @@ std::optional<PhasesPrintPreview> IPrintPreview::getCorrespondingPhase(IPrintPre
     case State::file_error_wait_user:
         return PhasesPrintPreview::file_error;
 
+#if HAS_DELAYED_START()
+    case State::delayed_start_wait:
+        return PhasesPrintPreview::delayed_start;
+#endif
+
     case State::checks_done:
     case State::done:
         return std::nullopt;
@@ -830,7 +835,45 @@ PrintPreview::Result PrintPreview::Loop() {
         // else go to print, checks are done
         ChangeState(State::done);
         break;
+#if HAS_DELAYED_START()
+    case State::delayed_start_wait: {
+        const int32_t remaining_ms = ticks_diff(delayed_start_ms, curr_ms);
+
+        if (response == Response::Abort) {
+            ChangeState(State::inactive);
+            tools_mapping_cleanup();
+            return Result::Abort;
+        }
+
+        if (response == Response::Print || remaining_ms <= 0) {
+            ChangeState(State::done);
+            break;
+        }
+
+        // Keep the countdown on the screen going
+        const uint16_t remaining_min = static_cast<uint16_t>((remaining_ms + 59'999) / 60'000);
+        if (remaining_min != delayed_start_shown_min) {
+            delayed_start_shown_min = remaining_min;
+            marlin_server::fsm_change(PhasesPrintPreview::delayed_start, fsm::serialize_data(remaining_min));
+        }
+        break;
+    }
+#endif
+
     case State::done:
+#if HAS_DELAYED_START()
+        // The delay is for one print only
+        if (const uint16_t delay_min = std::exchange(start_delay_min, 0); delay_min > 0) {
+            delayed_start_ms = curr_ms + delay_min * 60'000;
+            delayed_start_shown_min = 0;
+
+            // Nothing is to stay hot for hours, the print heats up by itself when it starts
+            thermalManager.disable_all_heaters();
+
+            ChangeState(State::delayed_start_wait);
+            break;
+        }
+#endif
         ChangeState(State::inactive);
         return Result::Print;
     }
@@ -869,10 +912,21 @@ PrintPreview::Result PrintPreview::stateToResult() const {
     case State::untrusted_identity:
 #endif
     case State::file_error_wait_user:
+#if HAS_DELAYED_START()
+    case State::delayed_start_wait:
+#endif
         return Result::Questions;
 
-    case State::inactive:
     case State::done:
+#if HAS_DELAYED_START()
+        if (start_delay_min > 0) {
+            // The print is yet to wait for its start. Saying that the preview is over would start it right away.
+            return Result::Questions;
+        }
+#endif
+        return Result::Inactive;
+
+    case State::inactive:
         return Result::Inactive;
 
 #if HAS_TOOL_MAPPING()

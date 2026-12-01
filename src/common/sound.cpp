@@ -3,6 +3,11 @@
 #include <config_store/store_instance.hpp>
 #include <bsod/bsod.h>
 
+#include <option/has_quiet_hours.h>
+#if HAS_QUIET_HOURS()
+    #include <feature/quiet_hours/quiet_hours.hpp>
+#endif
+
 struct SoundPattern {
     int8_t repeat; /// signals repeats - how many times will sound signals repeat (-1 is infinite)
     int16_t delay; /// delays for repeat sounds (ms)
@@ -231,6 +236,12 @@ void Sound::_playSound(SoundType type, SoundMode mode) {
  */
 void Sound::play(SoundType eSoundType) {
     SoundMode mode = eSoundMode;
+
+#if HAS_QUIET_HOURS()
+    if (quiet_hours::is_active()) {
+        mode = SoundMode::silent;
+    }
+#endif
 
     if (eSoundType == SoundType::critical_alert || eSoundType == SoundType::single_beep_always_loud) {
         mode = SoundMode::loud;

@@ -409,6 +409,38 @@ void MI_TIMEOUT::OnChange(size_t old_index) {
     config_store().menu_timeout.set(static_cast<uint8_t>(Screens::Access()->GetMenuTimeout()));
 }
 
+#if HAS_QUIET_HOURS()
+/*****************************************************************************/
+// MI_QUIET_HOURS
+
+MI_QUIET_HOURS::MI_QUIET_HOURS()
+    : WI_ICON_SWITCH_OFF_ON_t(config_store().quiet_hours_enabled.get(), _(label), nullptr, is_enabled_t::yes, is_hidden_t::no) {}
+
+void MI_QUIET_HOURS::OnChange(size_t /*old_index*/) {
+    config_store().quiet_hours_enabled.set(value());
+}
+
+static constexpr NumericInputConfig hour_of_day_spin_config = {
+    .min_value = 0,
+    .max_value = 23,
+    .unit = Unit::hour,
+};
+
+MI_QUIET_HOURS_START::MI_QUIET_HOURS_START()
+    : WiSpin(config_store().quiet_hours_start_hour.get(), hour_of_day_spin_config, _(label)) {}
+
+void MI_QUIET_HOURS_START::OnClick() {
+    config_store().quiet_hours_start_hour.set(static_cast<uint8_t>(value()));
+}
+
+MI_QUIET_HOURS_END::MI_QUIET_HOURS_END()
+    : WiSpin(config_store().quiet_hours_end_hour.get(), hour_of_day_spin_config, _(label)) {}
+
+void MI_QUIET_HOURS_END::OnClick() {
+    config_store().quiet_hours_end_hour.set(static_cast<uint8_t>(value()));
+}
+#endif
+
 /*****************************************************************************/
 // MI_SOUND_MODE
 static constexpr EnumArray<SoundMode, const char *, SoundMode::_count> sound_mode_values {
@@ -1211,7 +1243,7 @@ void MI_FORMAT_USB_DRIVE::click(IWindowMenu & /*window_menu*/) {
     if (result != usb_host::FormatResult::too_small && result != usb_host::FormatResult::busy) {
         // A format that failed may have erased the drive all the same.
         // PrusaLink and Connect list the files anew only when told of a change.
-        transfers::ChangedPath::instance.changed_path(transfers::USB_MOUNT_POINT, transfers::ChangedPath::Type::Folder, transfers::ChangedPath::Incident::Combined);
+        transfers::ChangedPath::instance.changed_path("/usb/", transfers::ChangedPath::Type::Folder, transfers::ChangedPath::Incident::Combined);
     }
     switch (result) {
     case usb_host::FormatResult::formatted:

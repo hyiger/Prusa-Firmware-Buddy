@@ -8,6 +8,8 @@
 #include <numeric_input_config_common.hpp>
 #include <option/has_indx.h>
 #include <utils/string_builder.hpp>
+#include <config_store/store_c_api.h>
+#include <cmath>
 #if HAS_INDX()
     #include <fanctl.hpp>
 #endif
@@ -155,6 +157,107 @@ void MI_DOCKFAN::OnClick() {
     // and never races with the 1 kHz Fans::tick() ISR.
     marlin_client::gcode_printf("M106 P6 S%u",
         val_mapping(true, static_cast<uint8_t>(value()), 100, 255));
+}
+#endif
+
+#if HAS_LAYER_TRACKER()
+/*****************************************************************************/
+// MI_PAUSE_AT_LAYER
+
+MI_PAUSE_AT_LAYER::MI_PAUSE_AT_LAYER()
+    : NumericInputConfigHolder { {
+        .min_value = 1,
+        .max_value = 9999,
+        .special_value = 0,
+    } }
+    , WiSpin(0, NumericInputConfigHolder::owned_config, _(label)) {
+    Loop();
+}
+
+void MI_PAUSE_AT_LAYER::OnClick() {
+    marlin_client::set_pause_at_layer(static_cast<uint16_t>(value()));
+}
+
+void MI_PAUSE_AT_LAYER::Loop() {
+    WiSpin::Loop();
+
+    if (is_edited()) {
+        // Don't change the item under user's hands
+        return;
+    }
+
+    // The first layer the print can still pause at is the next one
+    owned_config.min_value = std::min<float>(marlin_vars().print_layer + 1, owned_config.max_value);
+    set_value(marlin_vars().pause_at_layer);
+}
+
+/*****************************************************************************/
+// MI_PAUSE_AT_HEIGHT
+
+MI_PAUSE_AT_HEIGHT::MI_PAUSE_AT_HEIGHT()
+    : NumericInputConfigHolder { {
+        .min_value = 0.1f,
+        .max_value = static_cast<float>(get_z_max_pos_mm_rounded()),
+        .step = 0.1f,
+        .special_value = 0,
+        .max_decimal_places = 1,
+        .unit = Unit::millimeter,
+    } }
+    , WiSpin(0, NumericInputConfigHolder::owned_config, _(label)) {
+    Loop();
+}
+
+void MI_PAUSE_AT_HEIGHT::OnClick() {
+    marlin_client::set_pause_at_z(value());
+}
+
+void MI_PAUSE_AT_HEIGHT::Loop() {
+    WiSpin::Loop();
+
+    if (is_edited()) {
+        // Don't change the item under user's hands
+        return;
+    }
+
+    // The first height the print can still pause at is right above what is printed
+    const float above_printed = (std::floor(marlin_vars().max_printed_z * 10) + 1) / 10;
+    owned_config.min_value = std::min(above_printed, owned_config.max_value);
+    set_value(marlin_vars().pause_at_z);
+}
+#endif
+
+#if HAS_DELAYED_START()
+/*****************************************************************************/
+// MI_PRINT_START_DELAY
+
+static constexpr NumericInputConfig print_start_delay_spin_config = {
+    .min_value = 0.5f,
+    .max_value = 24,
+    .step = 0.5f,
+    .special_value = 0,
+    .max_decimal_places = 1,
+    .unit = Unit::hour,
+};
+
+MI_PRINT_START_DELAY::MI_PRINT_START_DELAY()
+    : WiSpin(0, print_start_delay_spin_config, _(label)) {
+    Loop();
+}
+
+void MI_PRINT_START_DELAY::OnClick() {
+    marlin_client::set_print_start_delay_min(static_cast<uint16_t>(std::lround(value() * 60)));
+}
+
+void MI_PRINT_START_DELAY::Loop() {
+    WiSpin::Loop();
+
+    if (is_edited()) {
+        // Don't change the item under user's hands
+        return;
+    }
+
+    // The delay is for one print only, it goes back to off by itself
+    set_value(static_cast<float>(marlin_vars().print_start_delay_min) / 60);
 }
 #endif
 

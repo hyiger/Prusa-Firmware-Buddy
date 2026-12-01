@@ -23,6 +23,10 @@
 #include "../gcode.h"
 #include "../../module/motion.h"
 #include <option/has_crash_detection.h>
+#include <option/has_layer_tracker.h>
+#if HAS_LAYER_TRACKER()
+  #include <marlin_server.hpp>
+#endif
 
 #if ENABLED(NANODLP_Z_SYNC)
   // #error dead code found by automatic analyses (see BFW-5461)
@@ -91,6 +95,14 @@ void GcodeSuite::G0_G1(TERN_(HAS_FAST_MOVES, const bool fast_move/*=false*/)) {
     // !!! MUST BE after get_destination_from_command
     // get_destination_from_command can also change the feedrate, effect of which we should keep
     if (buddy::cancel_object().is_current_object_cancelled()) {
+      return;
+    }
+  #endif
+
+  #if HAS_LAYER_TRACKER()
+    if (destination.e > current_position.e && is_xy_in_print_region(destination.xy())
+        && !marlin_server::before_print_extrusion(current_position.z, destination.z)) {
+      // The print pauses in front of this move, it will be read again on resume
       return;
     }
   #endif

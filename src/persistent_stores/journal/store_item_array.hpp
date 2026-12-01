@@ -190,6 +190,11 @@ public:
     static constexpr uint16_t hashed_id_first { hashed_id };
     static constexpr uint16_t hashed_id_last { hashed_id + item_count - 1 };
 
+    /// \returns the id the value at \p index is stored under
+    static constexpr uint16_t hashed_id_at(uint8_t index) {
+        return hashed_id_first + index;
+    }
+
 public:
     inline void check_init(uint16_t id, const Bytes &data) {
         if (hashed_id_first <= id && id <= hashed_id_last) {
@@ -211,6 +216,11 @@ template <StoreItemDataC DataT, auto default_val, ItemFlags flags_, auto backend
 struct JournalItemLegacyArray : public JournalItemArrayBase<JournalItemLegacyArray<DataT, default_val, flags_, backend, hashed_ids>, DataT, default_val, flags_, backend, hashed_ids.size()> {
 
 public:
+    /// \returns the id the value at \p index is stored under
+    static constexpr uint16_t hashed_id_at(uint8_t index) {
+        return hashed_ids[index];
+    }
+
     inline void check_init(uint16_t id, const Bytes &data) {
         if (const auto index = stdext::index_of_opt(hashed_ids, id)) {
             this->init(*index, data);

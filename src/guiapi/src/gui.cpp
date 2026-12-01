@@ -18,6 +18,11 @@
 #include <logging/log.hpp>
 #include "display_hw_checks.hpp"
 
+#include <option/has_quiet_hours.h>
+#if HAS_QUIET_HOURS()
+    #include <feature/quiet_hours/quiet_hours.hpp>
+#endif
+
 #include <option/has_anfc.h>
 #if HAS_ANFC()
     #include <screen/openprinttag/opt_gui_manager.hpp>
@@ -200,6 +205,15 @@ void gui_loop(void) {
     ++guiloop_nesting;
     lcd::communication_check();
     gui_handle_jogwheel();
+
+#if HAS_QUIET_HOURS()
+    {
+        static RateLimiter<uint32_t> quiet_hours_limiter { 1000 };
+        if (quiet_hours_limiter.check(ticks_ms())) {
+            quiet_hours::update();
+        }
+    }
+#endif
 
 #if HAS_DOOR_SENSOR()
     // An open door means someone is at the printer
