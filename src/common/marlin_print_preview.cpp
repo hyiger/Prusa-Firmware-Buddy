@@ -917,8 +917,16 @@ PrintPreview::Result PrintPreview::stateToResult() const {
 #endif
         return Result::Questions;
 
-    case State::inactive:
     case State::done:
+#if HAS_DELAYED_START()
+        if (start_delay_min > 0) {
+            // The print is yet to wait for its start. Saying that the preview is over would start it right away.
+            return Result::Questions;
+        }
+#endif
+        return Result::Inactive;
+
+    case State::inactive:
         return Result::Inactive;
 
 #if HAS_TOOL_MAPPING()
