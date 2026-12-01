@@ -105,8 +105,9 @@ inline constexpr size_t bed_mesh_rows = GRID_MAX_POINTS_Y;
 
 using marlin_server::bed_mesh_point_unknown;
 
-/// Copies the bed leveling mesh into \p target, which has to hold a point for each column of each row.
+/// Copies the last measured bed leveling mesh into \p target, which has to hold a point for each column of each row.
 /// The points are heights [um], going by rows from the front of the bed, each row from the left.
+/// All of them are unknown until the bed is measured for the first time.
 void read_bed_mesh(std::span<int16_t> target);
 #endif
 

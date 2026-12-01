@@ -382,7 +382,7 @@ jobs:
 
           Control > Bed Mesh Map shows what the last bed leveling measured, as seen from above with the front of the bed at the bottom: a cell for each point of the mesh, blue where the bed is low, green where it is at its average height and red where it is high. The highest and the lowest point and the difference between them are written next to it. The colors cover at least 0.1 mm to either side of the average, so that a flat bed looks flat.
 
-          The printer levels the bed at the start of a print and keeps the result until it is turned off, so before the first print after power-up the map has nothing measured in it. A print measures only the area it uses. The rest of the map is what the printer made up from that, or gray where it has nothing.
+          The printer levels the bed at the start of a print, and the map keeps showing that leveling after the print, until the next one or until the printer is turned off. Before the first print after power-up there is nothing to show, and the screen says so. A print measures only the area it uses. The rest of the map is what the printer made up from that, or gray where it has nothing.
 
           This has not been run on a printer.
 

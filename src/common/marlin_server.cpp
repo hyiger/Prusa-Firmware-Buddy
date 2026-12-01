@@ -3845,20 +3845,32 @@ static void _server_update_vars() {
 }
 
 #if HAS_BED_MESH_MAP()
-/// Copies the bed leveling mesh to \p target, the way marlin_client::read_bed_mesh describes
-static void read_bed_mesh(std::span<int16_t> target) {
-    if (target.size() != GRID_MAX_POINTS_X * GRID_MAX_POINTS_Y) {
-        std::ranges::fill(target, bed_mesh_point_unknown);
-        return;
-    }
+namespace {
+    /// The last measured bed leveling mesh, the way marlin_client::read_bed_mesh describes
+    std::array<int16_t, GRID_MAX_POINTS_X * GRID_MAX_POINTS_Y> measured_bed_mesh;
 
+    /// Whether a mesh has been measured since the printer was turned on
+    bool has_measured_bed_mesh = false;
+} // namespace
+
+void bed_mesh_measured() {
     for (size_t y = 0; y < GRID_MAX_POINTS_Y; y++) {
         for (size_t x = 0; x < GRID_MAX_POINTS_X; x++) {
             const float z = ubl.z_values[x][y];
-            target[y * GRID_MAX_POINTS_X + x] = std::isnan(z)
+            measured_bed_mesh[y * GRID_MAX_POINTS_X + x] = std::isnan(z)
                 ? bed_mesh_point_unknown
                 : static_cast<int16_t>(std::clamp<float>(std::round(z * 1000), -INT16_MAX, INT16_MAX));
         }
+    }
+    has_measured_bed_mesh = true;
+}
+
+/// Copies the last measured bed leveling mesh to \p target, the way marlin_client::read_bed_mesh describes
+static void read_bed_mesh(std::span<int16_t> target) {
+    if (has_measured_bed_mesh && target.size() == measured_bed_mesh.size()) {
+        std::ranges::copy(measured_bed_mesh, target.begin());
+    } else {
+        std::ranges::fill(target, bed_mesh_point_unknown);
     }
 }
 #endif

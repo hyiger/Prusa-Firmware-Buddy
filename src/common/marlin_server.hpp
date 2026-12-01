@@ -19,6 +19,7 @@
 #include <utils/storage/strong_index_array.hpp>
 #include <option/has_indx.h>
 #include <option/has_layer_tracker.h>
+#include <option/has_bed_mesh_map.h>
 
 #include <serial_printing.hpp>
 #include <bsod/bsod.h>
@@ -151,6 +152,12 @@ struct resume_state_t {
 
 //
 void print_pause();
+
+#if HAS_BED_MESH_MAP()
+/// To be called when a bed leveling mesh has been measured and put to use.
+/// Keeps a copy of it for marlin_client::read_bed_mesh, as the mesh itself is cleared when the print ends.
+void bed_mesh_measured();
+#endif
 
 #if HAS_LAYER_TRACKER()
 /// To be called by a G-code before it extrudes inside the print region, from the height \p z_start to \p z_end.
