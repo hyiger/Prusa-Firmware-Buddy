@@ -576,6 +576,10 @@ set_feature_for_printers_master_board(HAS_LAYER_TRACKER "COREONE_INDX")
 # History of the prints, kept in a file on the USB drive and shown in the Info menu. Not on the
 # other printers yet - untried there.
 set_feature_for_printers_master_board(HAS_PRINT_HISTORY "COREONE_INDX")
+
+# Installing a firmware file from the menu, and taking firmware files over PrusaLink. Not on the
+# other printers yet - untried there.
+set_feature_for_printers_master_board(HAS_FIRMWARE_INSTALL "COREONE_INDX")
 set(PRINTERS_WITH_SIDE_LEDS "XL" "COREONE" "COREONE_INDX" "COREONEL" "COREONEL_INDX")
 set(PRINTERS_WITH_TRANSLATIONS
     "COREONE"
