@@ -95,6 +95,10 @@ if(HAS_SETTINGS_BACKUP)
   add_subdirectory(settings_backup)
 endif()
 
+if(HAS_QUIET_HOURS)
+  add_subdirectory(quiet_hours)
+endif()
+
 if(HAS_AUTO_RETRACT)
   add_subdirectory(auto_retract)
 endif()

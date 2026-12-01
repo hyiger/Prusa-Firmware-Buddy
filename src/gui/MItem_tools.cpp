@@ -382,6 +382,57 @@ void MI_TIMEOUT::OnChange(size_t old_index) {
     config_store().menu_timeout.set(static_cast<uint8_t>(Screens::Access()->GetMenuTimeout()));
 }
 
+#if HAS_DISPLAY_SLEEP()
+/*****************************************************************************/
+// MI_DISPLAY_SLEEP
+
+static constexpr NumericInputConfig display_sleep_spin_config = {
+    .min_value = 1,
+    .max_value = 60,
+    .special_value = 0,
+    .unit = Unit::minute,
+};
+
+MI_DISPLAY_SLEEP::MI_DISPLAY_SLEEP()
+    : WiSpin(config_store().display_sleep_timeout_min.get(), display_sleep_spin_config, _(label)) {}
+
+void MI_DISPLAY_SLEEP::OnClick() {
+    config_store().display_sleep_timeout_min.set(static_cast<uint8_t>(value()));
+}
+#endif
+
+#if HAS_QUIET_HOURS()
+/*****************************************************************************/
+// MI_QUIET_HOURS
+
+MI_QUIET_HOURS::MI_QUIET_HOURS()
+    : WI_ICON_SWITCH_OFF_ON_t(config_store().quiet_hours_enabled.get(), _(label), nullptr, is_enabled_t::yes, is_hidden_t::no) {}
+
+void MI_QUIET_HOURS::OnChange(size_t /*old_index*/) {
+    config_store().quiet_hours_enabled.set(value());
+}
+
+static constexpr NumericInputConfig hour_of_day_spin_config = {
+    .min_value = 0,
+    .max_value = 23,
+    .unit = Unit::hour,
+};
+
+MI_QUIET_HOURS_START::MI_QUIET_HOURS_START()
+    : WiSpin(config_store().quiet_hours_start_hour.get(), hour_of_day_spin_config, _(label)) {}
+
+void MI_QUIET_HOURS_START::OnClick() {
+    config_store().quiet_hours_start_hour.set(static_cast<uint8_t>(value()));
+}
+
+MI_QUIET_HOURS_END::MI_QUIET_HOURS_END()
+    : WiSpin(config_store().quiet_hours_end_hour.get(), hour_of_day_spin_config, _(label)) {}
+
+void MI_QUIET_HOURS_END::OnClick() {
+    config_store().quiet_hours_end_hour.set(static_cast<uint8_t>(value()));
+}
+#endif
+
 /*****************************************************************************/
 // MI_SOUND_MODE
 static constexpr EnumArray<SoundMode, const char *, SoundMode::_count> sound_mode_values {
