@@ -202,8 +202,8 @@ jobs:
           It is Prusa's official [${UPSTREAM_VERSION}](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v${UPSTREAM_VERSION}) with these additions:
 
           - **Filament slots**: each tool records the vendor and color of its filament, picked while loading the way an AMS does it. PrusaSlicer Filament Edition reads them over PrusaLink.
-          - **Autoload into any tool**: pushing filament into the sensor of an empty tool loads that tool, picking it up from its dock. Not yet verified on hardware.
           - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle. Not yet tried on a printer with this version.
+          - **Tool Not Picked warning**: a load, unload or filament change outside a print that cannot pick up its tool says so, where stock ${UPSTREAM_VERSION} stops without a message.
           - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
           - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C. Not yet verified on hardware.
           - **Nozzle wipe temperature**: before the tool offset calibration, the nozzle is wiped at the preheat temperature of its filament and cooled down for the probing afterwards. Stock ${UPSTREAM_VERSION} wipes at 150 °C, where PC and PA can be too rigid to come off. Not yet verified on hardware.
@@ -219,10 +219,19 @@ jobs:
           - **Bed mesh map**: Control > Bed Mesh Map draws what the last bed leveling measured. Not yet tried on a printer.
           - **Delayed start**: Control > Print Start Delay makes the next print start up to 24 hours after it is confirmed. Not yet tried on a printer.
           - **Macros**: Control > Macros runs G-code files from the `macros` folder of the USB drive. Not yet tried on a printer.
-          - **Display sleep and quiet hours**: the display can turn off when the printer is left alone, and sounds and lights can be turned down for a part of the day. Both are off by default. Not yet tried on a printer.
+          - **Quiet hours**: sounds and lights can be turned down for a part of the day. Off by default. Not yet tried on a printer.
           - **Remaining time**: the remaining time of a print is corrected by how the print has kept up with the slicer's estimate so far. Not yet tried on a printer.
 
           The printer shows its version as `${VERSION}`, so it can be told apart from Prusa's build. Prusa Connect is the exception, see below.
+
+          ### Now a part of Prusa's firmware
+
+          This is the first build on ${UPSTREAM_VERSION}. Two things earlier builds added are Prusa's own in it, and this build uses Prusa's:
+
+          - **Autoload into any tool**: pushing filament into the side sensor of a docked tool loads that tool. The printer now picks the tool up and pulls the filament in before it asks for the type, where the earlier builds asked first. The vendor and color are still asked for, as described under Filament slots. Filament Autoloading has moved to Settings > Printer Functions. If the printer can't pick up the tool, it shows Prusa's own warning for it.
+          - **Display sleep**: Settings > Lights > Display Dimming, on by default, dims the display together with the lights two minutes after the last input, down to off if Lights Dimmed is set to Off. Lights Dimming says whether that also happens during a print. A touch on a display that has gone off only brings it back. The knob brings it back too, but also does what it always does, where Display Sleep left the first turn or press out. Display Sleep of 8.0.3-hy.3 is gone, and what it was set to is not carried over.
+
+          Neither has been tried on a printer with this build.
 
           ### Filament slots
 
@@ -237,14 +246,6 @@ jobs:
           There are 16 preset vendors, listed with Generic first and the rest alphabetically (Generic, 3D-Fuel, Bambu Lab, colorFabb, Elegoo, eSun, Fiberlogy, Fillamentum, Hatchbox, Inland, Overture, Polymaker, Prusament, Siraya Tech, Spectrum, Sunlu), and 16 preset colors (Red, Green, Blue, Cyan, Magenta, Yellow, Black, White, Orange, Brown, Gray, Purple, Pink, Silver, Natural, Gold), plus 8 user slots for each. Orange is the orange of the printer's own interface, #F8651B, as web orange looks yellow on its display. Filament > Manage Filaments has Edit Vendors and Edit Colors to name the user slots and set the hex code of a user color, and Enable Vendors and Enable Colors to choose which entries the lists show.
 
           PrusaLink reports the slots at `/api/v1/tools`, with the same credentials as its other requests, and `M866 T<tool> V"<vendor>" C"<color>"` sets them from G-code. PrusaSlicer Filament Edition 1.16.0 and later read them with Sync Filaments from Printer, which works only over PrusaLink, not over Prusa Connect. Setup steps with screenshots are in the [Filament Slots and Sync user guide](https://github.com/hyiger/PrusaSlicer/wiki/Filament-Slots-and-Sync).
-
-          ### Autoload into any tool
-
-          Stock ${UPSTREAM_VERSION} autoloads filament only into the tool on the head, and the INDX docks its tool after every print and every load, so autoload hardly ever happened. In this build, pushing filament into the side filament sensor of a tool loads that tool when the printer has it as empty, that is with no filament type, as after an unload. The printer first asks for the filament type, and, as Ask Color On Load says, its vendor and color as described under Filament slots, before anything moves. Return there, or pulling the filament back out, leaves everything as it was. It then picks up the tool, docking the one on the head first if there is one, loads it the same way as Filament > Load, and docks it again. Filament pushed into another empty tool meanwhile loads next, so several tools can be filled one after another. If the printer can't pick up the tool, it shows a Tool Not Picked warning. It now also shows this warning when Load All, Change All, Unload All, `M701` or `M702` can't pick up a tool outside a print, where stock ${UPSTREAM_VERSION} stops without a message.
-
-          Settings > Hardware > Filament Autoloading turns it on and off together with the stock autoload, and it is on by default. Filament pushed in does nothing while a print runs or its preview is open, while the tool list of Filament > Load, Unload, Change or Purge, the Load All, Change All or Unload All screen, Sensor Info or Cold Pull is open, or for a tool that the printer has as loaded. Pushed in while another command runs, such as another load or unload, it loads once that command is done. A tool whose filament was pulled out by hand without an unload still counts as loaded, so unload it from the Filament menu first. Filament pushed into the sensor of the tool on the head starts the stock autoload, as before.
-
-          This has not been tested on a printer yet.
 
           ### Cold pull
 
@@ -304,9 +305,9 @@ jobs:
 
           This is for the Core One INDX only. It measures in the wastebin and relies on the nozzle cleaner, so there is nothing of it in the firmware of printers with a Nextruder, and it is not turned on for the Core One L INDX, where it has not been tried.
 
-          PrusaSlicer's Core One INDX profiles send two commands that stock ${UPSTREAM_VERSION} ignores: an `M574` for each tool before the tool offset calibration, and `M573 R` after the `M572` of each filament. This build acts on them once Settings > Auto Pressure Advance is turned on. It is off by default, and the commands are ignored as before while it is off.
+          PrusaSlicer's Core One INDX profiles send two commands that stock ${UPSTREAM_VERSION} ignores: an `M574` for each tool before the tool offset calibration, and `M573 R` after the `M572` of each filament. This build acts on them once Settings > Printer Functions > Auto Pressure Advance is turned on. It is off by default, and the commands are ignored as before while it is off.
 
-          With it on, the tool offset calibration at the start of a print measures every tool the print uses while it has the tool in the nozzle cleaner. The tool heats up to the temperature of its filament, moves a centimeter along the cleaner from the purge position, to where the silicone does not touch the nozzle, and extrudes for 15 to 30 seconds, alternating between a slow and a fast flow, while the load cell reads the force on the nozzle. The printer looks for the pressure advance with which that force changes exactly when the flow does, and the print uses it for that tool in place of the one from the filament profile. The screen shows "Calibrating pressure advance" with the tool and the step meanwhile, and then the value it has found for the tool, or that the calibration has failed. This takes 15 to 60 mm of filament per tool, depending on how fast the print goes. A tool whose measurement fails prints with the pressure advance from the profile, and so does a tool with flexible filament, which the slicer does not ask to be measured. The measured values are forgotten when the next print starts. Until then Measured Pressure Advance, in the Tune menu and below the switch in Settings, lists the value of each tool. What a measurement extrudes counts toward the fill of the wastebin, at one pellet for every 10 mm of filament, which is an estimate.
+          With it on, the tool offset calibration at the start of a print measures every tool the print uses while it has the tool in the nozzle cleaner. The tool heats up to the temperature of its filament, moves a centimeter along the cleaner from the purge position, to where the silicone does not touch the nozzle, and extrudes for 15 to 30 seconds, alternating between a slow and a fast flow, while the load cell reads the force on the nozzle. The printer looks for the pressure advance with which that force changes exactly when the flow does, and the print uses it for that tool in place of the one from the filament profile. The screen shows "Calibrating pressure advance" with the tool and the step meanwhile, and then the value it has found for the tool, or that the calibration has failed. This takes 15 to 60 mm of filament per tool, depending on how fast the print goes. A tool whose measurement fails prints with the pressure advance from the profile, and so does a tool with flexible filament, which the slicer does not ask to be measured. The measured values are forgotten when the next print starts. Until then Measured Pressure Advance, in the Tune menu and below the switch in Printer Functions, lists the value of each tool. What a measurement extrudes counts toward the fill of the wastebin, at one pellet for every 10 mm of filament, which is an estimate.
 
           `M573` without parameters prints the measured values, and `M573 S1` and `M573 S0` turn the setting on and off. `M574 T<temperature> F<mm/s> I` measures the picked tool right away and prints the result. That works with the setting off too, so the measurement can be tried without it changing any print. X and Y have to be homed first, and the tool ends up purged and cleaned in the nozzle cleaner. The fast flow of the measurement is `F`, up to 8 mm/s of filament, and `L` sets the slow one, which is a tenth of the fast one otherwise, but 0.2 mm/s at the least. `Y` moves the spot of the measurement along the cleaner, in the coordinates of `G750`, from 76 to 93, with the purge position at 87 and the default at 77.
 
@@ -417,19 +418,17 @@ jobs:
 
           This has not been run on a printer.
 
-          ### Display sleep and quiet hours
+          ### Quiet hours
 
-          Settings > User Interface > Display Sleep turns the backlight of the display off after 1 to 60 minutes without anyone touching the printer. It is off by default. Turning or pressing the knob or touching the screen turns it back on, and that first input does nothing else. A dialog with buttons, such as a filament runout or a warning, turns it on as well.
-
-          Quiet Hours, in the same menu and off by default, is a part of the day set by Quiet From and Quiet Until, from 22 to 7 unless changed. During it:
+          Settings > User Interface > Quiet Hours, off by default, is a part of the day set by Quiet From and Quiet Until, from 22 to 7 unless changed. During it:
 
           - Sounds are played as in the Silent sound mode. Critical alerts stay loud.
-          - The display turns off a minute after the last input, whatever Display Sleep is set to.
-          - The side LEDs dim when the printer is left alone, whatever their dimming is set to.
+          - The lights dim two minutes after the last input, whatever Settings > Lights > Lights Dimming is set to, so also during a print. They dim to the brightness set as Lights Dimmed there, which can only be changed while Lights Dimming is not Never.
+          - The display dims with them if Display Dimming is on, as it is by default.
 
           Printing is not changed. The printer has to know the time, which it gets from the network, and the time zone has to be set in Settings > Language & Time.
 
-          This has not been run on a printer. The backlight is switched in two ways at once, as the display has had two kinds of backlight control. Whether one of them turns the backlight of your display all the way off is not known.
+          The dimming itself is that of stock ${UPSTREAM_VERSION}, quiet hours only turn it on. This has not been run on a printer.
 
           ### Remaining time
 
