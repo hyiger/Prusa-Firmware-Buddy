@@ -316,7 +316,7 @@ bool wui_uploaded_gcode(std::span<char> filename, bool start_print) {
 #if HAS_FIRMWARE_INSTALL()
     if (filename_is_firmware(filename.data())) {
         // Nothing to print. The user is offered to install it instead.
-        firmware_install::notify_file_uploaded();
+        firmware_install::notify_file_uploaded(filename.data());
         return true;
     }
 #endif
