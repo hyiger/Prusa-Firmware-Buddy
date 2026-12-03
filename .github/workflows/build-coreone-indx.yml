@@ -35,7 +35,7 @@ on:
 env:
   # Prusa's release the fork is merged up to, which the release notes name and
   # link to. version.txt does not tell a beta from the final release.
-  UPSTREAM_VERSION: 8.0.3-beta
+  UPSTREAM_VERSION: 9.1.0
 
 permissions:
   contents: write

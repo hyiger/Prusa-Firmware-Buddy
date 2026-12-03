@@ -805,6 +805,7 @@ ErrCode warning_type_to_error_code(WarningType wtype) {
 
 #if HAS_PRECISE_HOMING_COREXY()
     case WarningType::HomingCalibrationNeeded:
+    case WarningType::HomingCalibrationInPlaceNeeded:
         return ErrCode::ERR_MECHANICAL_HOMING_CALIBRATION_NEEDED;
 
     case WarningType::HomingRefinementFailed:
@@ -842,6 +843,11 @@ ErrCode warning_type_to_error_code(WarningType wtype) {
 
     case WarningType::ManualPrinterTypeXLSMismatch:
         return ErrCode::ERR_MECHANICAL_MANUAL_PRINTER_TYPE_XLS_MISMATCH;
+#endif
+
+#if HAS_INDX()
+    case WarningType::AutoloadToolChangeFailed:
+        return ErrCode::ERR_MECHANICAL_TOOL_CHANGE_FAILED;
 #endif
 
     case WarningType::_cnt:

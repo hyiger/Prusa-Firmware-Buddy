@@ -23,7 +23,7 @@
 #include <option/has_chamber_vents.h>
 #include <option/has_spool_join.h>
 #include <option/has_indx.h>
-#include <option/has_wastebin_fill_tracking.h>
+#include <option/has_wastebin_counter.h>
 #include <option/has_tool_offset_sensor.h>
 #include <option/has_pressure_advance_calibration.h>
 
@@ -197,8 +197,8 @@ void M1984(); //< Manually park a stuck nozzle into a dock
 #if HAS_GANTRY_SQUARENESS_CHECK()
 void M1988(); //< Gantry squareness wizard (S = silent measurement)
 #endif
-#if HAS_WASTEBIN_FILL_TRACKING()
-void M1986(); //< Empty the INDX nozzle-cleaner wastebin (pause, move aside, reset fill counter)
+#if HAS_WASTEBIN_COUNTER()
+void M1986(); //< Empty the wastebin / reset its counter
 #endif
 #if HAS_HEATERS_SELFTEST_GCODE()
 void M1987(); //< Heater selftest
