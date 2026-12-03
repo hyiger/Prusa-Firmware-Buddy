@@ -24,6 +24,9 @@ struct Info {
 
     /// Version of the firmware that made the backup, for showing to the user
     std::array<char, 32> firmware_version = {};
+
+    /// Serial number of the printer the backup was made on. Empty if the backup does not tell.
+    std::array<char, 32> serial_number = {};
 };
 
 /// The biggest data a record can hold

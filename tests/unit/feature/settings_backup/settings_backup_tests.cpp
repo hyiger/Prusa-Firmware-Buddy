@@ -2,6 +2,7 @@
 
 #include <feature/settings_backup/settings_backup_file.hpp>
 
+#include <crc32.h>
 #include <cstring>
 #include <unistd.h>
 #include <memory>
@@ -35,6 +36,7 @@ const Info test_info {
     .printer_subversion = 0,
     .config_version = 12,
     .firmware_version = { "8.0.3+50" },
+    .serial_number = { "10589-3742441633333311" },
 };
 
 const std::vector<Record> test_records {
@@ -87,8 +89,36 @@ TEST_CASE("settings_backup: what is written is read back", "[settings_backup]") 
     CHECK(info.printer_subversion == test_info.printer_subversion);
     CHECK(info.config_version == test_info.config_version);
     CHECK(std::string(info.firmware_version.data()) == "8.0.3+50");
+    CHECK(std::string(info.serial_number.data()) == "10589-3742441633333311");
 
     CHECK(read_records(reader) == test_records);
+}
+
+TEST_CASE("settings_backup: a backup of the format without the serial number", "[settings_backup]") {
+    // Magic, format version 1, what the backup is of, one record, the closing record
+    std::vector<uint8_t> content { 'B', 'U', 'D', 'D', 'Y', 'C', 'F', 'G', 1, 0, 7, 10, 0, 12 };
+    std::array<char, 32> firmware_version { "8.0.3+50" };
+    content.insert(content.end(), firmware_version.begin(), firmware_version.end());
+    content.insert(content.end(), { 0x23, 0x01, 2, 0, 0xAA, 0xBB });
+    content.insert(content.end(), { 0xFF, 0xFF, 0, 0 });
+    const uint32_t crc = crc32_sw(content.data(), content.size(), 0);
+    for (int shift = 0; shift < 32; shift += 8) {
+        content.push_back(static_cast<uint8_t>(crc >> shift));
+    }
+
+    FilePtr file(tmpfile());
+    REQUIRE(fwrite(content.data(), 1, content.size(), file.get()) == content.size());
+
+    Reader reader;
+    Info info;
+    info.serial_number = { "left over" };
+    REQUIRE(reader.open(file.get(), info) == Reader::OpenResult::ok);
+    CHECK(info.printer_type == 7);
+    CHECK(info.config_version == 12);
+    CHECK(std::string(info.firmware_version.data()) == "8.0.3+50");
+    CHECK(std::string(info.serial_number.data()).empty());
+
+    CHECK(read_records(reader) == std::vector<Record> { { 0x0123, { std::byte { 0xAA }, std::byte { 0xBB } } } });
 }
 
 TEST_CASE("settings_backup: a backup without settings", "[settings_backup]") {
@@ -131,7 +161,7 @@ TEST_CASE("settings_backup: files that are not backups", "[settings_backup]") {
     SECTION("a format of the future") {
         const auto file = write_backup(test_records);
         fseek(file.get(), 8, SEEK_SET);
-        fputc(2, file.get());
+        fputc(3, file.get());
         CHECK(reader.open(file.get(), info) == Reader::OpenResult::not_a_backup);
     }
 
