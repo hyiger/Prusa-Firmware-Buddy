@@ -2508,6 +2508,10 @@ static void _server_print_loop(void) {
             break;
 
         case PrintPreview::Result::Abort:
+#if HAS_DELAYED_START()
+            // The delay was for the print given up, the next one is not to wait by surprise
+            PrintPreview::Instance().set_start_delay_min(0);
+#endif
             if (did_not_start_print) {
                 // Saving the result for connect, we already send the job id to them at this point.
                 marlin_vars().add_job_result(job_id, marlin_vars_t::JobInfo::JobResult::aborted);
@@ -3051,6 +3055,9 @@ static void _server_print_loop(void) {
         if (PrintPreview::Instance().GetState() == PrintPreview::State::tools_mapping_wait_user) {
             PrintPreview::tools_mapping_cleanup();
         }
+#endif
+#if HAS_DELAYED_START()
+        PrintPreview::Instance().set_start_delay_min(0);
 #endif
 
         cleanup_print();
