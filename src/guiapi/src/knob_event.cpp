@@ -7,10 +7,6 @@
 #include "ScreenHandler.hpp" // GetCapturedWindow
 #include "sound.hpp"
 #include <option/has_side_leds.h>
-#include <option/has_display_sleep.h>
-#if HAS_DISPLAY_SLEEP()
-    #include <display_sleep.hpp>
-#endif
 #include <gui/event/knob_event.hpp>
 
 #if HAS_SIDE_LEDS()
@@ -71,11 +67,6 @@ bool gui::knob::EventEncoder(int diff) {
     if (diff == 0) {
         return false;
     }
-#if HAS_DISPLAY_SLEEP()
-    if (display_sleep::on_input()) {
-        return true;
-    }
-#endif
     if (diff > 0) {
         marlin_client::notify_server_about_encoder_move_up();
     } else {
@@ -110,12 +101,6 @@ bool gui::knob::EventEncoder(int diff) {
 
 bool gui::knob::EventClick(BtnState_t state) {
     static bool dont_click_on_next_release = false;
-
-#if HAS_DISPLAY_SLEEP()
-    if (display_sleep::on_knob_button(state)) {
-        return true;
-    }
-#endif
     window_t *capture_ptr = Screens::Access()->Get()->GetCapturedWindow();
 
 #if HAS_SIDE_LEDS()

@@ -12,7 +12,6 @@
 #include <feature/filament_sensor/filament_sensor_states.hpp>
 #include <utility_extensions.hpp>
 #include <option/has_door_sensor.h>
-#include <option/has_display_sleep.h>
 #include <option/has_quiet_hours.h>
 #include <option/has_dwarf.h>
 #include <option/has_indx.h>
@@ -206,17 +205,6 @@ public:
     MI_TIMEOUT();
     virtual void OnChange(size_t old_index) override;
 };
-
-#if HAS_DISPLAY_SLEEP()
-/// How long the display stays on after the last user input (adjustable spin)
-class MI_DISPLAY_SLEEP : public WiSpin {
-    constexpr static const char *const label = N_("Display Sleep");
-
-public:
-    MI_DISPLAY_SLEEP();
-    virtual void OnClick() override;
-};
-#endif
 
 #if HAS_QUIET_HOURS()
 class MI_QUIET_HOURS : public WI_ICON_SWITCH_OFF_ON_t {

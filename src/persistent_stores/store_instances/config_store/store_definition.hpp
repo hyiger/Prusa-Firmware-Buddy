@@ -122,7 +122,6 @@
 #endif
 
 #include <option/has_side_fsensor_remap.h>
-#include <option/has_display_sleep.h>
 #include <option/has_quiet_hours.h>
 #if HAS_SIDE_FSENSOR_REMAP()
     #include <feature/filament_sensor/filament_sensors_remap_data.hpp>
@@ -272,10 +271,6 @@ struct CurrentStore
     StoreItem<uint16_t, defaults::language, ItemFlag::user_interface, journal::hash("Language")> language;
     StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("File Sort")> file_sort; // filebrowser file sort options
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Menu Timeout")> menu_timeout; // on / off menu timeout flag
-#if HAS_DISPLAY_SLEEP()
-    /// How long the display stays on after the last user input [min], 0 = it never turns off
-    StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("Display Sleep Timeout")> display_sleep_timeout_min;
-#endif
 #if HAS_QUIET_HOURS()
     StoreItem<bool, false, ItemFlag::user_interface, journal::hash("Quiet Hours Enabled")> quiet_hours_enabled;
     /// Hour of the day the quiet hours start with
@@ -1104,6 +1099,9 @@ struct DeprecatedStore
     : public journal::DeprecatedStoreConfig<journal::Backend>
 #endif
 {
+    // The display dims with the lights now, see lights_dimming_mode
+    StoreItem<uint8_t, 0, journal::hash("Display Sleep Timeout")> display_sleep_timeout_min;
+
     // Types removed — keeping hashes for collision prevention
     // StoreItem<SelftestResult_pre_23, defaults::selftest_result_pre_23, journal::hash("Selftest Result")> selftest_result_pre_23;
     // StoreItem<SelftestResult_pre_gears, defaults::selftest_result_pre_gears, journal::hash("Selftest Result V23")> selftest_result_pre_gears;

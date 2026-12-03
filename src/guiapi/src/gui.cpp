@@ -17,10 +17,6 @@
 #include <logging/log.hpp>
 #include "display_hw_checks.hpp"
 
-#include <option/has_display_sleep.h>
-#if HAS_DISPLAY_SLEEP()
-    #include <display_sleep.hpp>
-#endif
 #include <option/has_quiet_hours.h>
 #if HAS_QUIET_HOURS()
     #include <feature/quiet_hours/quiet_hours.hpp>
@@ -114,12 +110,6 @@ void gui_handle_touch() {
     if (!touch_event) {
         return;
     }
-
-    #if HAS_DISPLAY_SLEEP()
-    if (display_sleep::on_input()) {
-        return;
-    }
-    #endif
 
     // we clicked on something, does not really matter on what we clicked
     // we must notify serve to so it knows user is doing something and resets menu timeout, heater timeout ...
@@ -217,10 +207,6 @@ void gui_loop(void) {
             quiet_hours::update();
         }
     }
-#endif
-
-#if HAS_DISPLAY_SLEEP()
-    display_sleep::loop();
 #endif
 
 #if HAS_LEDS()

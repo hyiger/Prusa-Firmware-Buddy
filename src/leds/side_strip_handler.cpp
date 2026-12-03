@@ -2,11 +2,6 @@
 #include <led_animation_controller/simple_transition_controller.hpp>
 #include "marlin_server.hpp"
 
-#include <option/has_quiet_hours.h>
-#if HAS_QUIET_HOURS()
-    #include <feature/quiet_hours/quiet_hours.hpp>
-#endif
-
 namespace leds {
 
 static SimpleTransitionController &controller_instance() {
@@ -44,10 +39,7 @@ void SideStripHandler::update() {
         change_state(SideStripState::custom_color);
     } else {
         custom_color.reset();
-        bool dont_dim = dimming_enabled == DimmingEnabled::never || (dimming_enabled == DimmingEnabled::not_printing && marlin_server::is_printing());
-#if HAS_QUIET_HOURS()
-        dont_dim = dont_dim && !quiet_hours::is_active();
-#endif
+        const bool dont_dim = dimming_enabled == DimmingEnabled::never || (dimming_enabled == DimmingEnabled::not_printing && marlin_server::is_printing());
         if (dont_dim || (active_timestamp_ms != 0 && time_ms - active_timestamp_ms < active_timeout_ms)) {
             change_state(SideStripState::active);
         } else {

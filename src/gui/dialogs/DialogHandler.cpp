@@ -22,10 +22,6 @@
 #include <option/has_heaters_selftest_gcode.h>
 #include <option/has_tool_offset_sensor.h>
 #include <option/has_wastebin_fill_tracking.h>
-#include <option/has_display_sleep.h>
-#if HAS_DISPLAY_SLEEP()
-    #include <display_sleep.hpp>
-#endif
 #include <gui/screen/screen_preheat.hpp>
 #include <gui/screen/dialog_safety_timer.hpp>
 
@@ -418,13 +414,6 @@ void DialogHandler::update_screen() {
     if (new_top == current_fsm_top) {
         return;
     }
-
-#if HAS_DISPLAY_SLEEP()
-    // A dialog that waits for the user is worth waking the display up
-    if (new_top && ClientResponses::get_available_response({ new_top->fsm_type, new_top->data.GetPhase() }, 0) != Response::_none) {
-        display_sleep::wake();
-    }
-#endif
 
     // Shortcut - we're just changing the data
     if (new_top && current_fsm_top && new_top->fsm_type == current_fsm_top->fsm_type) {

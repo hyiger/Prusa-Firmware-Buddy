@@ -596,10 +596,6 @@ set_feature_for_printers_master_board(HAS_DELAYED_START "COREONE_INDX")
 # the other printers yet - untried there.
 set_feature_for_printers_master_board(HAS_MACROS_MENU "COREONE_INDX")
 
-# Turning the backlight of the display off when the printer is left alone. Needs the display of the
-# xLCD, whose backlight the firmware controls. Not on the other printers yet - untried there.
-set_feature_for_printers_master_board(HAS_DISPLAY_SLEEP "COREONE_INDX")
-
 # Hours of the day during which the printer mutes its sounds and dims its lights. Not on the other
 # printers yet - untried there.
 set_feature_for_printers_master_board(HAS_QUIET_HOURS "COREONE_INDX")

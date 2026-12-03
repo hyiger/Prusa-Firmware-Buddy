@@ -383,25 +383,6 @@ void MI_TIMEOUT::OnChange(size_t old_index) {
     config_store().menu_timeout.set(static_cast<uint8_t>(Screens::Access()->GetMenuTimeout()));
 }
 
-#if HAS_DISPLAY_SLEEP()
-/*****************************************************************************/
-// MI_DISPLAY_SLEEP
-
-static constexpr NumericInputConfig display_sleep_spin_config = {
-    .min_value = 1,
-    .max_value = 60,
-    .special_value = 0,
-    .unit = Unit::minute,
-};
-
-MI_DISPLAY_SLEEP::MI_DISPLAY_SLEEP()
-    : WiSpin(config_store().display_sleep_timeout_min.get(), display_sleep_spin_config, _(label)) {}
-
-void MI_DISPLAY_SLEEP::OnClick() {
-    config_store().display_sleep_timeout_min.set(static_cast<uint8_t>(value()));
-}
-#endif
-
 #if HAS_QUIET_HOURS()
 /*****************************************************************************/
 // MI_QUIET_HOURS
