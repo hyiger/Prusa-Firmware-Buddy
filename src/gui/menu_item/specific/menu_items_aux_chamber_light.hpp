@@ -3,6 +3,9 @@
 
 #include "WindowMenuItems.hpp"
 
+#include <cstdint>
+#include <optional>
+
 /// Turns the LED strip on the GPIO board's first open-drain output (IO expander pin 0) on and off.
 ///
 /// The state lives in the IO expander's output register, which the printer keeps across restarts.
@@ -16,4 +19,8 @@ public:
     MI_AUX_CHAMBER_LIGHT();
     void OnChange(size_t) final;
     void Loop() final;
+
+private:
+    /// When the switch was last changed by the user, if the printer has not been seen to follow yet
+    std::optional<uint32_t> change_pending_since_ms_;
 };
