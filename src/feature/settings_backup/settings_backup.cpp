@@ -3,6 +3,7 @@
 #include <bitset>
 #include <cstring>
 
+#include <common/otp.hpp>
 #include <common/visit_all_struct_fields.hpp>
 #include <config_store/store_definition.hpp>
 #include <config_store/store_instance.hpp>
@@ -18,8 +19,9 @@ namespace {
     using config_store_ns::CurrentStore;
     using config_store_ns::ItemFlag;
 
-    /// Items that are neither backed up nor restored
-    constexpr journal::ItemFlags excluded_flags = ItemFlag::special
+    /// Items that are neither backed up nor restored: what the printer counts and what it holds
+    /// right now are not settings, and a backup would bring back how they were when it was made
+    constexpr journal::ItemFlags excluded_flags = ItemFlag::special | ItemFlag::stats | ItemFlag::printer_state
 #if HAS_E2EE_SUPPORT()
         | ItemFlag::security
 #endif
@@ -51,6 +53,11 @@ namespace {
             .config_version = config_store().config_version.get(),
         };
         strlcpy(info.firmware_version.data(), version::project_version_full, info.firmware_version.size());
+
+        static_assert(sizeof(serial_nr_t) <= sizeof(info.serial_number));
+        if (serial_nr_t serial_number; otp_get_serial_nr(serial_number) > 0) {
+            strlcpy(info.serial_number.data(), serial_number.data(), info.serial_number.size());
+        }
         return info;
     }
 
@@ -145,6 +152,9 @@ CheckResult check(Info &info) {
     }
     if (info.config_version != current.config_version) {
         return CheckResult::other_firmware;
+    }
+    if (info.serial_number[0] == '\0' || strcmp(info.serial_number.data(), current.serial_number.data()) != 0) {
+        return CheckResult::other_unit;
     }
 
     return CheckResult::ok;

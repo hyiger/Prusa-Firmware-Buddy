@@ -10,12 +10,16 @@ namespace settings_backup {
 namespace {
 
     constexpr std::array<char, 8> magic { 'B', 'U', 'D', 'D', 'Y', 'C', 'F', 'G' };
-    constexpr uint16_t format_version = 1;
+
+    /// Backups of the format 1 lack the serial number in the header, and are read all the same
+    constexpr uint16_t format_version = 2;
+    constexpr uint16_t format_version_without_serial = 1;
 
     /// Identifier of the record that closes the list of records. Settings never get it, their identifiers have 14 bits.
     constexpr uint16_t end_record_id = 0xFFFF;
 
-    constexpr size_t header_size = magic.size() + sizeof(format_version) + 4 + sizeof(Info::firmware_version);
+    constexpr size_t header_size_without_serial = magic.size() + sizeof(format_version) + 4 + sizeof(Info::firmware_version);
+    constexpr size_t header_size = header_size_without_serial + sizeof(Info::serial_number);
     constexpr size_t record_header_size = 4;
     constexpr size_t crc_size = 4;
 
@@ -48,6 +52,8 @@ void Writer::begin(const Info &info) {
     *pos++ = info.printer_subversion;
     *pos++ = info.config_version;
     memcpy(pos, info.firmware_version.data(), info.firmware_version.size());
+    pos += info.firmware_version.size();
+    memcpy(pos, info.serial_number.data(), info.serial_number.size());
 
     write(header.data(), header.size());
 }
@@ -88,12 +94,12 @@ Reader::OpenResult Reader::open(FILE *file, Info &info) {
         return OpenResult::not_a_backup;
     }
     const long file_size = ftell(file);
-    if (file_size < static_cast<long>(header_size + record_header_size + crc_size) || fseek(file, 0, SEEK_SET) != 0) {
+    if (file_size < static_cast<long>(header_size_without_serial + record_header_size + crc_size) || fseek(file, 0, SEEK_SET) != 0) {
         return OpenResult::not_a_backup;
     }
 
     std::array<uint8_t, header_size> header;
-    if (fread(header.data(), 1, header.size(), file) != header.size()) {
+    if (fread(header.data(), 1, header_size_without_serial, file) != header_size_without_serial) {
         return OpenResult::not_a_backup;
     }
 
@@ -102,8 +108,16 @@ Reader::OpenResult Reader::open(FILE *file, Info &info) {
         return OpenResult::not_a_backup;
     }
     pos += magic.size();
-    if (get_u16(pos) != format_version) {
+    const uint16_t version = get_u16(pos);
+    if (version != format_version && version != format_version_without_serial) {
         return OpenResult::not_a_backup;
+    }
+    const size_t read_header_size = (version == format_version) ? header_size : header_size_without_serial;
+    if (file_size < static_cast<long>(read_header_size + record_header_size + crc_size)) {
+        return OpenResult::corrupted;
+    }
+    if (fread(header.data() + header_size_without_serial, 1, read_header_size - header_size_without_serial, file) != read_header_size - header_size_without_serial) {
+        return OpenResult::corrupted;
     }
     pos += sizeof(format_version);
     info.printer_type = *pos++;
@@ -112,10 +126,16 @@ Reader::OpenResult Reader::open(FILE *file, Info &info) {
     info.config_version = *pos++;
     memcpy(info.firmware_version.data(), pos, info.firmware_version.size());
     info.firmware_version.back() = '\0';
+    pos += info.firmware_version.size();
+    info.serial_number = {};
+    if (version == format_version) {
+        memcpy(info.serial_number.data(), pos, info.serial_number.size());
+        info.serial_number.back() = '\0';
+    }
 
     // Checksum of everything but the checksum
-    uint32_t crc = crc32_sw(header.data(), header.size(), 0);
-    size_t remaining = file_size - header_size - crc_size;
+    uint32_t crc = crc32_sw(header.data(), read_header_size, 0);
+    size_t remaining = file_size - read_header_size - crc_size;
     std::array<uint8_t, 64> chunk;
     while (remaining > 0) {
         const size_t chunk_size = std::min(remaining, chunk.size());
@@ -135,7 +155,7 @@ Reader::OpenResult Reader::open(FILE *file, Info &info) {
         return OpenResult::corrupted;
     }
 
-    if (fseek(file, header_size, SEEK_SET) != 0) {
+    if (fseek(file, read_header_size, SEEK_SET) != 0) {
         return OpenResult::corrupted;
     }
 
