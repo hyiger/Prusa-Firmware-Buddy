@@ -5,10 +5,6 @@ if(HAS_SELFTEST)
   add_subdirectory(include_${PRINTER})
 endif()
 
-if(HAS_DISPLAY_SLEEP)
-  target_sources(firmware PRIVATE display_sleep.cpp)
-endif()
-
 target_sources(
   firmware
   PRIVATE auto_layout.cpp

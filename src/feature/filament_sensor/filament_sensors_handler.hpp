@@ -12,9 +12,10 @@
 #include "../../lib/Marlin/Marlin/src/feature/prusa/MMU2/mmu2_fsensor.h" // MMU2::FilamentState
 #include <atomic>
 #include <bitset>
+#include <optional>
 #include "config_features.h"
 #include <tool_index.hpp>
-#include <option/has_indx.h>
+#include <gcode/inject_queue_actions.hpp>
 
 #include <inplace_function.hpp>
 
@@ -55,11 +56,6 @@ public:
     void DecEvLock();
     void IncEvLock();
 
-    /// The event lock, held by a filament load or unload rather than by something that wants the
-    /// filament for itself, such as sensor calibration
-    void DecLoadEvLock();
-    void IncLoadEvLock();
-
     void DecAutoloadLock();
     void IncAutoloadLock();
 
@@ -68,6 +64,11 @@ public:
     void ClrAutoloadSent() { autoload_sent = false; }
     bool IsAutoloadInProgress() { return autoload_sent; }
     MMU2::FilamentState WhereIsFilament();
+
+    /// Report a runout also for a filament that is missing, not only for one being removed,
+    /// once, the next time \p tool prints in the current print.
+    /// For filament that went missing while the runout detection was not running (e.g. power loss).
+    void request_runout_check_by_state(PhysicalToolIndex tool) { runout_check_by_state_tool = tool; }
 
     /// Thread-safe
     inline IFSensor *sensor(LogicalFilamentSensor sensor) const {
@@ -111,19 +112,11 @@ private:
     void process_events();
     void process_enable_state_update();
 
+    /// G-code that starts an autoload for the current sensor events; empty when none should start
+    GCodeLiteral autoload_gcode();
+
     inline bool isEvLocked() const { return event_lock > 0; }
     inline bool isAutoloadLocked() const { return autoload_lock > 0; }
-
-#if HAS_INDX()
-    /// Notes filament pushed into the sensor of a tool that is not picked
-    void track_slot_autoload_requests();
-
-    /// Loads one noted tool, if it is empty and its sensor still has filament
-    bool check_slot_autoload();
-
-    /// Tools whose sensor got filament that no autoload has acted on yet
-    std::bitset<PhysicalToolIndex::count> slot_autoload_pending;
-#endif
 
     // logical sensors
     // 1 physical sensor can be linked to multiple logical sensors
@@ -136,7 +129,6 @@ private:
     // in case multiple values are needed they should be read during critical section too
     std::atomic<uint8_t> event_lock; // 0 == unlocked
     std::atomic<uint8_t> autoload_lock; // 0 == unlocked
-    std::atomic<uint8_t> load_event_lock = 0; // The part of event_lock held by loads and unloads
 
     /// If set, the fsensors enable/disable states
     /// will be reconfigured in the next fsensors update cycle
@@ -148,6 +140,9 @@ private:
     std::atomic<bool> autoload_sent = false;
     std::atomic<bool> has_mmu = false; // affect only MMU, named correctly .. it is not "has_side_sensor"
     std::atomic<bool> extruder_fs_independent = false; /// Whether the extruder FS can trigger without extruder turning
+
+    /// See request_runout_check_by_state()
+    std::atomic<std::optional<PhysicalToolIndex>> runout_check_by_state_tool { std::nullopt };
 };
 
 // singleton

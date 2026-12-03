@@ -9,6 +9,7 @@
 #include "Jogwheel.hpp"
 #include "ScreenShot.hpp"
 #include "gui_media_events.hpp"
+#include <feature/activity_tracker/activity_tracker.hpp>
 #include "gui_invalidate.hpp"
 #include "knob_event.hpp"
 #include "marlin_client.hpp"
@@ -17,10 +18,6 @@
 #include <logging/log.hpp>
 #include "display_hw_checks.hpp"
 
-#include <option/has_display_sleep.h>
-#if HAS_DISPLAY_SLEEP()
-    #include <display_sleep.hpp>
-#endif
 #include <option/has_quiet_hours.h>
 #if HAS_QUIET_HOURS()
     #include <feature/quiet_hours/quiet_hours.hpp>
@@ -39,6 +36,11 @@
 #include <option/has_touch.h>
 #if HAS_TOUCH()
     #include <hw/touchscreen/touchscreen.hpp>
+#endif
+
+#include <option/has_door_sensor.h>
+#if HAS_DOOR_SENSOR()
+    #include <buddy/door_sensor.hpp>
 #endif
 
 #include <config_store/store_instance.hpp>
@@ -114,12 +116,6 @@ void gui_handle_touch() {
     if (!touch_event) {
         return;
     }
-
-    #if HAS_DISPLAY_SLEEP()
-    if (display_sleep::on_input()) {
-        return;
-    }
-    #endif
 
     // we clicked on something, does not really matter on what we clicked
     // we must notify serve to so it knows user is doing something and resets menu timeout, heater timeout ...
@@ -219,8 +215,11 @@ void gui_loop(void) {
     }
 #endif
 
-#if HAS_DISPLAY_SLEEP()
-    display_sleep::loop();
+#if HAS_DOOR_SENSOR()
+    // An open door means someone is at the printer
+    if (buddy::door_sensor().state() == buddy::DoorSensor::State::door_open) {
+        buddy::ActivityTracker::instance().activity_ping();
+    }
 #endif
 
 #if HAS_LEDS()
@@ -236,6 +235,7 @@ void gui_loop(void) {
         switch (media_state) {
         case MediaState_t::inserted:
         case MediaState_t::removed:
+            buddy::ActivityTracker::instance().activity_ping();
             Screens::Access()->ScreenEvent(nullptr, GUI_event_t::MEDIA, (void *)int(media_state));
             break;
         default:

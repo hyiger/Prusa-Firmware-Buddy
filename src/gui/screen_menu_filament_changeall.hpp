@@ -12,7 +12,6 @@
 #include <multi_filament_change.hpp>
 #include <gui/menu_item/menu_item_select_menu.hpp>
 #include <utils/compact_optional.hpp>
-#include <fs_autoload_autolock.hpp>
 
 class ScreenChangeAllFilaments;
 
@@ -35,6 +34,14 @@ public:
     int item_count() const final;
     string_view_utf8 build_item_text(int index, StringViewUtf8ParamBase &params) const final;
 
+    /// Whether the user picked an item in the picker since the last call (clears the flag).
+    /// Distinguishes picking "Don't change" from cancelling the picker; both leave the configuration unchanged.
+    bool take_item_picked() {
+        const bool result = item_picked_;
+        item_picked_ = false;
+        return result;
+    }
+
 private:
     static constexpr auto items = std::to_array<DynamicIndexMappingRecord<Action>>({
         Action::keep,
@@ -56,6 +63,7 @@ private:
     const std::variant<VirtualToolIndex, AllTools> tool_filter_;
 
     bool has_filament_loaded : 1 = false;
+    bool item_picked_ : 1 = false;
 };
 
 class MI_ApplyChanges : public IWindowMenuItem {
@@ -120,8 +128,4 @@ public:
 
     struct SetupLoadAll {};
     ScreenChangeAllFilaments(SetupLoadAll);
-
-private:
-    /// An autoload would load a tool behind the plan's back, and the plan would then change it again
-    FS_AutoloadAutolock autoload_lock;
 };

@@ -45,6 +45,8 @@
 #include <option/has_emergency_stop.h>
 #include <option/has_expansion_joints_gen_2.h>
 #include <option/has_side_leds.h>
+#include <option/has_light_dimming.h>
+#include <option/has_leds.h>
 #include <option/xl_enclosure_support.h>
 #include <option/has_cpu_fan.h>
 #include <option/has_xl_can.h>
@@ -70,6 +72,7 @@
 #if HAS_FILAMENT_SLOTS()
     #include <filament_library.hpp>
 #endif
+#include <option/has_wastebin_counter.h>
 #include <option/has_wastebin_fill_tracking.h>
 #include <option/has_side_fsensor.h>
 #include <option/has_side_fsensor_invertible.h>
@@ -117,12 +120,11 @@
     #include <e2ee/identity_check_levels.hpp>
 #endif
 
-#if HAS_SIDE_LEDS()
-    #include "leds/dimming_enabled.hpp"
+#if HAS_LIGHT_DIMMING()
+    #include <feature/light_dimming/dimming_mode.hpp>
 #endif
 
 #include <option/has_side_fsensor_remap.h>
-#include <option/has_display_sleep.h>
 #include <option/has_quiet_hours.h>
 #if HAS_SIDE_FSENSOR_REMAP()
     #include <feature/filament_sensor/filament_sensors_remap_data.hpp>
@@ -272,10 +274,6 @@ struct CurrentStore
     StoreItem<uint16_t, defaults::language, ItemFlag::user_interface, journal::hash("Language")> language;
     StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("File Sort")> file_sort; // filebrowser file sort options
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Menu Timeout")> menu_timeout; // on / off menu timeout flag
-#if HAS_DISPLAY_SLEEP()
-    /// How long the display stays on after the last user input [min], 0 = it never turns off
-    StoreItem<uint8_t, 0, ItemFlag::user_interface, journal::hash("Display Sleep Timeout")> display_sleep_timeout_min;
-#endif
 #if HAS_QUIET_HOURS()
     StoreItem<bool, false, ItemFlag::user_interface, journal::hash("Quiet Hours Enabled")> quiet_hours_enabled;
     /// Hour of the day the quiet hours start with
@@ -575,7 +573,8 @@ struct CurrentStore
     StoreItemArray<FilamentSpool, FilamentSpool {}, ItemFlag::printer_state, journal::hash("Loaded Filament Spool"), 16, VirtualToolIndex::count> loaded_filament_spool;
 
     StoreItemArray<FilamentLibraryName, defaults::user_filament_vendors, ItemFlag::user_presets, journal::hash("User Filament Vendors"), 16, user_filament_vendor_count> user_filament_vendors;
-    StoreItemArray<UserFilamentColor_EEPROM, defaults::user_filament_colors, ItemFlag::user_presets, journal::hash("User Filament Colors"), 16, user_filament_color_count> user_filament_colors;
+    /// No ids are reserved for more colors: that of a tenth color belongs to "Wastebin droppings"
+    StoreItemArray<UserFilamentColor_EEPROM, defaults::user_filament_colors, ItemFlag::user_presets, journal::hash("User Filament Colors"), 8, user_filament_color_count> user_filament_colors;
 
     /// Layout described by FilamentLibraryItem::user_visibility_bit_offset
     StoreItem<EncodedBitset<32>, defaults::visible_filament_vendors, ItemFlag::user_presets, journal::hash("Visible Filament Vendors")> visible_filament_vendors;
@@ -657,9 +656,20 @@ struct CurrentStore
 #if HAS_SIDE_LEDS()
     /// 0-255; 0 = disabled.
     StoreItem<uint8_t, 255, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs PWM")> side_leds_max_brightness;
-    StoreItem<uint8_t, PWM255::from_percent(40).value, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs dimmed PWM")> side_leds_dimmed_brightness;
-    /// Whether the side leds should dim down a bit when user is not interacting with the printer or stay on full power the whole time
-    StoreItem<leds::DimmingEnabled, leds::DimmingEnabled::not_printing, ItemFlag::user_interface, journal::hash("Enable Side LEDs dimming")> side_leds_dimming_enabled;
+#endif
+
+#if HAS_LEDS()
+    /// Brightness of the display backlight as the eye sees it, in percent
+    StoreItem<uint8_t, 100, ItemFlag::user_interface, journal::hash("LCD Brightness")> lcd_brightness;
+#endif
+
+#if HAS_LIGHT_DIMMING()
+    /// Whether the lights dim down a bit when the user is not interacting with the printer or stay on full power the whole time
+    StoreItem<buddy::DimmingMode, buddy::DimmingMode::not_printing, ItemFlag::user_interface, journal::hash("Enable Side LEDs dimming")> lights_dimming_mode;
+    /// Brightness of the lights while dimmed, 0-255; 0 = off
+    StoreItem<uint8_t, PWM255::from_percent(40).value, ItemFlag::user_interface, journal::hash("XBuddy Extension Chamber LEDs dimmed PWM")> lights_dimmed_brightness;
+    /// Whether the display dims down together with the lights
+    StoreItem<bool, true, ItemFlag::user_interface, journal::hash("LCD Dimming Enabled")> lcd_dimming_enabled;
 #endif
 
     StoreItem<bool, true, ItemFlag::user_interface, journal::hash("Enable Serial Printing Screen")> serial_print_screen_enabled;
@@ -713,10 +723,12 @@ struct CurrentStore
     // A "leaky bucket" for MMU failures.
     StoreItem<uint16_t, 0, ItemFlag::stats, journal::hash("MMU fail bucket")> mmu_fail_bucket;
 
+#if HAS_WASTEBIN_COUNTER()
+    /// Amount of droppings in the wastebin since it was last emptied (see Odometer_s).
+    /// Printer state, not a stat: it resets on user input (emptying).
+    StoreItem<float, 0.f, ItemFlag::printer_state, journal::hash("Wastebin droppings")> wastebin_droppings;
+#endif
 #if HAS_WASTEBIN_FILL_TRACKING()
-    /// Number of pellets ejected into the INDX nozzle-cleaner wastebin since it was last emptied.
-    /// Printer state, not a stat: it resets on user input (emptying) and drives the overfill checks.
-    StoreItem<uint32_t, 0, ItemFlag::printer_state, journal::hash("Nozzle cleaner pellets")> nozzle_cleaner_pellets;
     /// Whether reaching the wastebin capacity mid-print auto-pauses the print (true) or just warns (false).
     StoreItem<bool, true, ItemFlag::features, journal::hash("Nozzle cleaner autopause on full")> nozzle_cleaner_autopause_on_full;
     /// Installed nozzle-cleaner type: false = standard capacity, true = extended (high-capacity).
@@ -1104,6 +1116,9 @@ struct DeprecatedStore
     : public journal::DeprecatedStoreConfig<journal::Backend>
 #endif
 {
+    // The display dims with the lights now, see lights_dimming_mode
+    StoreItem<uint8_t, 0, journal::hash("Display Sleep Timeout")> display_sleep_timeout_min;
+
     // Types removed — keeping hashes for collision prevention
     // StoreItem<SelftestResult_pre_23, defaults::selftest_result_pre_23, journal::hash("Selftest Result")> selftest_result_pre_23;
     // StoreItem<SelftestResult_pre_gears, defaults::selftest_result_pre_gears, journal::hash("Selftest Result V23")> selftest_result_pre_gears;
@@ -1186,7 +1201,7 @@ struct DeprecatedStore
 #endif
 
 #if HAS_SIDE_LEDS()
-    StoreItem<leds::DimmingEnabled, leds::DimmingEnabled::not_printing, journal::hash("Side LEDs dimming with camera")> side_leds_dimming_enabled_with_camera;
+    StoreItem<buddy::DimmingMode, buddy::DimmingMode::not_printing, journal::hash("Side LEDs dimming with camera")> side_leds_dimming_enabled_with_camera;
     #if HAS_XBUDDY_EXTENSION()
     StoreItem<uint8_t, 255, journal::hash("Chamber LEDs PWM with Camera")> side_leds_max_brightness_with_camera;
     #endif
@@ -1239,6 +1254,11 @@ struct DeprecatedStore
     };
     StoreItem<bool, fsensor_enabled_v2_default, journal::hash("FSensor Enabled V2")> fsensor_enabled_v2;
     StoreItem<SelftestResult, defaults::selftest_result, journal::hash("Selftest Result INDX")> selftest_result;
+
+#if HAS_WASTEBIN_COUNTER()
+    // Replaced by a float, droppings are weighted
+    StoreItem<uint32_t, 0, journal::hash("Nozzle cleaner pellets")> wastebin_droppings_v1;
+#endif
 
     /*
         StoreItemArray<float, defaults::nozzle_diameter, ItemFlag::hw_config, journal::hash("Nozzle Diameter Array"), 16, HOTENDS> nozzle_diameters;

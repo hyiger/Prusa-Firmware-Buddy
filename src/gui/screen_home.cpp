@@ -50,6 +50,7 @@
 #if HAS_FIRMWARE_INSTALL()
     #include <screen/screen_firmware_install.hpp>
 #endif
+#include <option/has_internal_storage_flash.h>
 
 #include "screen_menu_settings.hpp"
 #include "screen_menu_filament.hpp"
@@ -91,7 +92,7 @@ static constexpr const WindowMultiIconButton::Pngs icons[] = {
 };
 
 constexpr size_t labelPrintId = 0;
-constexpr size_t labelNoUSBId = 6;
+[[maybe_unused]] constexpr size_t labelNoUSBId = 6;
 constexpr size_t iconNonMMUId = 2;
 constexpr size_t iconMMUId = 6;
 constexpr size_t buttonFilamentIndex = 2;
@@ -210,7 +211,7 @@ screen_home_data_t::screen_home_data_t()
     , logo(this, logoRect, &img::prusa_mini_logo_153x40)
 #endif
     , w_buttons {
-        { this, Rect16(), nullptr, [](window_t&) { Screens::Access()->Open(ScreenFactory::Screen<screen_filebrowser_data_t>); } },
+        { this, Rect16(), nullptr, [](window_t&) { screen_filebrowser_data_t::open(); } },
         { this, Rect16(), nullptr, [](window_t&) { marlin_client::gcode_printf("M1700 T-1"); } },
         { this, Rect16(), nullptr, FilamentBtn_cb },
         { this, Rect16(), nullptr, [](window_t&) { Screens::Access()->Open(ScreenFactory::Screen<ScreenMenuControl>); } },
@@ -497,6 +498,11 @@ void screen_home_data_t::printBtnEna() {
 }
 
 void screen_home_data_t::printBtnDis() {
+#if HAS_INTERNAL_STORAGE_FLASH()
+    // The internal storage keeps the file browser reachable even without USB, so
+    // the button stays enabled regardless of USB presence.
+    return;
+#else
     // move to preheat when Print is focused
     if (w_buttons[0].IsFocused()) {
         w_buttons[1].SetFocus();
@@ -506,6 +512,7 @@ void screen_home_data_t::printBtnDis() {
     w_buttons[0].Disable(); // cant't be focused
     w_buttons[0].Invalidate();
     w_labels[0].SetText(_(labels[labelNoUSBId]));
+#endif
 }
 
 void screen_home_data_t::InitState(screen_init_variant var) {

@@ -12,7 +12,6 @@
 #include <feature/filament_sensor/filament_sensor_states.hpp>
 #include <utility_extensions.hpp>
 #include <option/has_door_sensor.h>
-#include <option/has_display_sleep.h>
 #include <option/has_quiet_hours.h>
 #include <option/has_dwarf.h>
 #include <option/has_indx.h>
@@ -21,11 +20,13 @@
 #include <option/has_leds.h>
 #include <option/has_power_panic.h>
 #include <option/has_side_leds.h>
+#include <option/has_light_dimming.h>
 #include <option/buddy_enable_connect.h>
 #include <option/has_auto_retract.h>
 #include <option/has_toolchanger.h>
 #include <option/has_indx.h>
 #include <option/has_tool_mapping.h>
+#include <option/has_wastebin_counter.h>
 #include <option/has_wastebin_fill_tracking.h>
 #include <option/has_extruder_fsensor.h>
 #include <option/has_usb_drive_format.h>
@@ -137,12 +138,39 @@ protected:
     void OnChange(size_t old_index) final;
 };
 
-/// Wastebin submenu: read-only fill level (pellets ejected since last emptied / capacity).
+/// Wastebin submenu: read-only fill level in percent of the capacity.
 class MI_NOZZLE_CLEANER_FILL : public MenuItemAutoUpdatingLabel<uint32_t> {
-    static constexpr const char *const label = N_("Pellets");
+    static constexpr const char *const label = N_("Fill Level");
 
 public:
     MI_NOZZLE_CLEANER_FILL();
+};
+
+/// Wastebin submenu: dev-only fill level in pellets, to check the weighting.
+class MI_NOZZLE_CLEANER_PELLETS : public MenuItemAutoUpdatingLabel<float> {
+public:
+    MI_NOZZLE_CLEANER_PELLETS();
+};
+
+#elif HAS_WASTEBIN_COUNTER()
+/// Wastebin submenu: read-only number of purges into the wastebin since the counter was reset.
+class MI_NOZZLE_CLEANER_PURGES : public MenuItemAutoUpdatingLabel<uint32_t> {
+    static constexpr const char *const label = N_("Purges");
+
+public:
+    MI_NOZZLE_CLEANER_PURGES();
+};
+
+/// Wastebin submenu: reset the purge counter once the wastebin was emptied (M1986 R).
+class MI_NOZZLE_CLEANER_RESET_PURGES : public IWindowMenuItem {
+    static constexpr const char *const label = N_("Reset Purge Counter");
+
+public:
+    MI_NOZZLE_CLEANER_RESET_PURGES();
+
+protected:
+    virtual void click(IWindowMenu &window_menu) override;
+    virtual void Loop() override;
 };
 
 #endif
@@ -206,17 +234,6 @@ public:
     MI_TIMEOUT();
     virtual void OnChange(size_t old_index) override;
 };
-
-#if HAS_DISPLAY_SLEEP()
-/// How long the display stays on after the last user input (adjustable spin)
-class MI_DISPLAY_SLEEP : public WiSpin {
-    constexpr static const char *const label = N_("Display Sleep");
-
-public:
-    MI_DISPLAY_SLEEP();
-    virtual void OnClick() override;
-};
-#endif
 
 #if HAS_QUIET_HOURS()
 class MI_QUIET_HOURS : public WI_ICON_SWITCH_OFF_ON_t {
@@ -549,6 +566,14 @@ public:
 };
 
 #if HAS_LEDS()
+class MI_LCD_BRIGHTNESS : public WiSpin {
+    static constexpr const char *const label = N_("Display Brightness");
+
+public:
+    MI_LCD_BRIGHTNESS();
+    virtual void OnClick() override;
+};
+
 class MI_LEDS_ENABLE : public WI_ICON_SWITCH_OFF_ON_t {
     static constexpr const char *const label = N_("RGB Status Bar");
 
@@ -572,33 +597,33 @@ public:
     MI_SIDE_LEDS_MAX_BRIGTHNESS();
     virtual void OnClick() override;
 };
+#endif
 
-class MI_SIDE_LEDS_DIMMED_BRIGTHNESS : public WiSpin {
-
-    static constexpr const char *const label =
-    #if PRINTER_IS_PRUSA_COREONE() || PRINTER_IS_PRUSA_COREONEL()
-        N_("Chamber Lights Dimmed");
-    #else
-        N_("RGB Side Strip Dimmed");
-    #endif
+#if HAS_LIGHT_DIMMING()
+class MI_LIGHTS_DIMMING_MODE : public MenuItemSwitch {
+    static constexpr const char *const label = N_("Lights Dimming");
 
 public:
-    MI_SIDE_LEDS_DIMMED_BRIGTHNESS();
+    MI_LIGHTS_DIMMING_MODE();
+    virtual void OnChange(size_t old_index) override;
+};
+
+class MI_LIGHTS_DIMMED_BRIGHTNESS : public WiSpin {
+    static constexpr const char *const label = N_("Lights Dimmed");
+
+public:
+    MI_LIGHTS_DIMMED_BRIGHTNESS();
     virtual void OnClick() override;
     virtual void Loop() override;
 };
 
-class MI_SIDE_LEDS_DIMMING_ENABLE : public MenuItemSwitch {
-    static constexpr const char *const label =
-    #if PRINTER_IS_PRUSA_COREONE() || PRINTER_IS_PRUSA_COREONEL()
-        N_("Chamber Dimming");
-    #else
-        N_("RGB Side Strip Dimming");
-    #endif
+class MI_LCD_DIMMING_ENABLE : public WI_ICON_SWITCH_OFF_ON_t {
+    static constexpr const char *const label = N_("Display Dimming");
 
 public:
-    MI_SIDE_LEDS_DIMMING_ENABLE();
+    MI_LCD_DIMMING_ENABLE();
     virtual void OnChange(size_t old_index) override;
+    virtual void Loop() override;
 };
 #endif
 
