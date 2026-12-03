@@ -86,6 +86,10 @@ void loop() {
 
     } else if (!sleeping && ticks_diff(ticks_ms(), last_activity_ms) >= static_cast<int32_t>(timeout)) {
         set_sleeping(true);
+
+    } else if (sleeping && buddy::hw::Configuration::Instance().has_display_backlight_control() && ili9488_brightness_get() != 0) {
+        // The display was initialized anew, which turns its backlight on
+        ili9488_brightness_set(0);
     }
 }
 

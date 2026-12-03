@@ -61,6 +61,12 @@ void MI_SETTINGS_RESTORE::click(IWindowMenu &) {
         MsgBoxWarning(string_view_utf8::MakeRAM(message.data()), Responses_Ok);
         return;
     }
+
+    case settings_backup::CheckResult::other_unit:
+        if (MsgBoxWarning(_("The backup on the USB drive was not made on this printer. It would bring the calibrations and the network settings of the other printer, its Connect registration included. Restore it anyway?"), Responses_YesNo, 1) != Response::Yes) {
+            return;
+        }
+        break;
     }
 
     {
