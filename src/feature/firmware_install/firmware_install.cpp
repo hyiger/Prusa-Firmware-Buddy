@@ -68,8 +68,11 @@ void install(const ShortFilename &file) {
     sys_reset();
 }
 
-void notify_file_uploaded() {
-    file_uploaded = true;
+void notify_file_uploaded(const char *path) {
+    const size_t directory_length = strlen(directory);
+    if (strncmp(path, directory, directory_length) == 0 && !strchr(path + directory_length, '/')) {
+        file_uploaded = true;
+    }
 }
 
 bool consume_file_uploaded() {

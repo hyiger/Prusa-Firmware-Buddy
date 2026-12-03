@@ -25,8 +25,9 @@ bool format_version(const ShortFilename &file, std::span<char> buffer);
 /// Restarts the printer, for the bootloader to install the firmware from \p file
 [[noreturn]] void install(const ShortFilename &file);
 
-/// To be called when a firmware file has been put on the USB drive. Can be called from any task.
-void notify_file_uploaded();
+/// To be called when a firmware file has been put on the USB drive at \p path. Can be called from any task.
+/// A file outside the root of the drive is ignored, as it cannot be installed from there.
+void notify_file_uploaded(const char *path);
 
 /// \returns whether a firmware file has been put on the USB drive since the last call
 bool consume_file_uploaded();
