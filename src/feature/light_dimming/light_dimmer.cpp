@@ -5,7 +5,12 @@
 #include <config_store/store_instance.hpp>
 #include <leds/status_leds_handler.hpp>
 #include <marlin_server.hpp>
+#include <option/has_quiet_hours.h>
 #include <timing.h>
+
+#if HAS_QUIET_HOURS()
+    #include <feature/quiet_hours/quiet_hours.hpp>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -68,7 +73,13 @@ void LightDimmer::set_dimmed_brightness(uint8_t value) {
 void LightDimmer::update() {
     is_alert_ = is_alert(leds::StatusLedsHandler::instance().current_animation());
 
-    const bool dimmed = mode_allows_dimming(mode_) && ActivityTracker::instance().is_idle();
+    bool may_dim = mode_allows_dimming(mode_);
+#if HAS_QUIET_HOURS()
+    // Quiet hours dim the lights whatever the mode is
+    may_dim = may_dim || quiet_hours::is_active();
+#endif
+
+    const bool dimmed = may_dim && ActivityTracker::instance().is_idle();
     const uint32_t now_ms = ticks_ms();
     const float transition_ms = dimmed ? dim_down_ms : -static_cast<float>(dim_up_ms);
     dim_factor_ = std::clamp(dim_factor_ + static_cast<float>(now_ms - last_update_ms_) / transition_ms, 0.f, 1.f);
