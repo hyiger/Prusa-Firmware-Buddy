@@ -125,6 +125,10 @@ target_include_directories(
   )
 add_catch_test(filename_tests)
 
+add_executable(metric_interval_tests ${CMAKE_CURRENT_SOURCE_DIR}/metric_interval_test.cpp)
+target_include_directories(metric_interval_tests PUBLIC ${CMAKE_SOURCE_DIR}/src/common)
+add_catch_test(metric_interval_tests)
+
 add_executable(hotend_detect_tests ${CMAKE_CURRENT_SOURCE_DIR}/hotend_detect_tests.cpp)
 target_include_directories(hotend_detect_tests PUBLIC ${CMAKE_SOURCE_DIR}/src/common)
 add_catch_test(hotend_detect_tests)

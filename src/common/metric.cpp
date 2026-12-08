@@ -11,6 +11,7 @@
 
 #include <buddy/priorities_config.h>
 #include "metric_handlers.h"
+#include "metric_interval.hpp"
 #include <printers.h>
 #include <bsod/bsod.h>
 
@@ -82,14 +83,6 @@ static void metric_system_task_run(const void *) {
     }
 }
 
-static bool check_min_interval(metric_t *metric, uint32_t timestamp) {
-    if (metric->min_interval_ms) {
-        return ticks_diff(timestamp, metric->_last_update_timestamp) >= 1000 * (int32_t)metric->min_interval_ms;
-    } else {
-        return true;
-    }
-}
-
 static metric_point_t *point_check_and_prepare(metric_t *metric, uint32_t timestamp, metric_value_type_t type) {
     if (__get_IPSR()) {
         // Don't do metrics from ISR, it takes a lot of stack
@@ -100,7 +93,7 @@ static metric_point_t *point_check_and_prepare(metric_t *metric, uint32_t timest
         return NULL;
     }
 
-    if (!check_min_interval(metric, timestamp)) {
+    if (!metric_interval_elapsed(timestamp, metric->_last_update_timestamp, metric->min_interval_ms)) {
         return NULL;
     }
 
@@ -236,5 +229,5 @@ void metric_record_error(metric_t *metric, const char *fmt, ...) {
 }
 
 bool metric_record_is_due(metric_t *metric) {
-    return metric->enabled && check_min_interval(metric, ticks_us());
+    return metric->enabled && metric_interval_elapsed(ticks_us(), metric->_last_update_timestamp, metric->min_interval_ms);
 }
