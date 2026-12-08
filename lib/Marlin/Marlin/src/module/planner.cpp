@@ -2199,10 +2199,6 @@ bool Planner::buffer_segment(const MachinePosXYZE &xyze, const feedRate_t fr_mm_
 
     [[maybe_unused]] const float delta_e_mm = (xyze.e - position_float.e) * get_move_e_factor(tools, hints.move);
 
-#if HAS_INDX()
-    buddy::indx_tool_lock_hack().track_extruder_move(delta_e_mm, Badge<Planner>{});
-#endif
-
 #if HAS_FILAMENT_TRACKER()
     if(tools.virtual_tool.has_value()) {
       // Note: This is not >>ideal<<, because although the moves get planned, they might get discarded through (gcode_exceptions/quick_stop)
@@ -2285,6 +2281,14 @@ bool Planner::buffer_segment(const MachinePosXYZE &xyze, const feedRate_t fr_mm_
       #endif // PREVENT_LENGTHY_EXTRUDE
     }
   #endif // PREVENT_COLD_EXTRUSION || PREVENT_LENGTHY_EXTRUDE
+
+#if HAS_INDX()
+  // After the checks above, so that an extrusion they dropped (cold nozzle, too long)
+  // does not count towards finishing the tool lock: its motor never turned.
+  if (!hints.move.is_service_extruder_move && target.e != position.e) {
+    buddy::indx_tool_lock_hack().track_extruder_move((xyze.e - position_float.e) * get_move_e_factor(tools, hints.move), Badge<Planner>{});
+  }
+#endif
 
   #if HAS_CRASH_DETECTION()
     if(!crash_s.register_planner_segment()) {
