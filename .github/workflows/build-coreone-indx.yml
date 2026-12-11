@@ -211,34 +211,34 @@ jobs:
 
           #### Nozzle
 
-          - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle. Not yet tried on a printer with this version.
+          - **Cold pull**: Control > Cold Pull guides a cold pull on one tool, to clear a partly clogged nozzle.
           - **Nozzle temperature**: INDX tools take targets up to 300 °C, where stock ${UPSTREAM_VERSION} stops at 290 °C. Not yet verified on hardware.
           - **Nozzle wipe temperature**: before the tool offset calibration, the nozzle is wiped at the preheat temperature of its filament and cooled down for the probing afterwards. Stock ${UPSTREAM_VERSION} wipes at 150 °C, where PC and PA can be too rigid to come off. Not yet verified on hardware.
-          - **Nozzle cleaning**: Control > Clean Nozzles heats the nozzles of the tools you select, one after another, to the temperature of the filament each had loaded last and wipes them in the nozzle cleaner. For nozzles of empty tools with bits of filament stuck to them. Not yet tried on a printer.
+          - **Nozzle cleaning**: Control > Clean Nozzles heats the nozzles of the tools you select, one after another, to the temperature of the filament each had loaded last and wipes them in the nozzle cleaner. For nozzles of empty tools with bits of filament stuck to them.
 
           #### Calibration
 
           - **Automatic pressure advance, Core One INDX only**: the printer can measure the pressure advance of each tool with the load cell at the start of a print and use it in place of the one from the filament profile. Off by default. Tried on one printer with three filaments so far, where it came out within about 30 % of what printed line tests of the same speed looked best with.
-          - **Bed mesh map**: Control > Bed Mesh Map draws what the last bed leveling measured. Not yet tried on a printer.
+          - **Bed mesh map**: Control > Bed Mesh Map draws what the last bed leveling measured.
 
           #### Printing
 
-          - **Layer counter and pause at a layer**: the print screen shows the layer being printed, and Tune has Pause at Layer and Pause at Height. Not yet tried on a printer.
-          - **Remaining time**: the remaining time of a print is corrected by how the print has kept up with the slicer's estimate so far. Not yet tried on a printer.
-          - **Delayed start**: Control > Print Start Delay makes the next print start up to 24 hours after it is confirmed. Not yet tried on a printer.
-          - **Print history**: Info > Print History lists the last prints with their printing time and filament, and prints a file again. Not yet tried on a printer.
-          - **Macros**: Control > Macros runs G-code files from the `macros` folder of the USB drive. Not yet tried on a printer.
+          - **Layer counter and pause at a layer**: the print screen shows the layer being printed, and Tune has Pause at Layer and Pause at Height.
+          - **Remaining time**: the remaining time of a print is corrected by how the print has kept up with the slicer's estimate so far.
+          - **Delayed start**: Control > Print Start Delay makes the next print start up to 24 hours after it is confirmed.
+          - **Print history**: Info > Print History lists the last prints with their printing time and filament, and prints a file again.
+          - **Macros**: Control > Macros runs G-code files from the `macros` folder of the USB drive.
 
           #### Lights and sounds
 
           - **Aux chamber light**: Settings > Lights has a switch for an LED strip wired to the GPIO board's first open-drain output. Not yet verified on hardware.
-          - **Quiet hours**: sounds and lights can be turned down for a part of the day. Off by default. Not yet tried on a printer.
+          - **Quiet hours**: sounds and lights can be turned down for a part of the day. Off by default.
 
           #### System and connectivity
 
-          - **Firmware from the menu**: Settings > System > Install Firmware installs a firmware file that is on the USB drive, and PrusaLink takes firmware files, so the drive can stay in the printer. Not yet tried on a printer.
-          - **Settings backup**: Settings > System > Back Up Settings and Restore Settings keep the printer's settings and calibrations in a file on the USB drive. Not yet tried on a printer.
-          - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads. Not yet tried on a printer.
+          - **Firmware from the menu**: Settings > System > Install Firmware installs a firmware file that is on the USB drive, and PrusaLink takes firmware files, so the drive can stay in the printer.
+          - **Settings backup**: Settings > System > Back Up Settings and Restore Settings keep the printer's settings and calibrations in a file on the USB drive.
+          - **Formatting the USB drive**: Settings > System > Format USB Drive erases the drive in the printer and makes it FAT32, the file system the printer reads.
           - **Prusa Connect**: the printer reports the plain version to Connect, so uploads work.
 
           ### Now a part of Prusa's firmware
@@ -247,8 +247,6 @@ jobs:
 
           - **Autoload into any tool**: pushing filament into the side sensor of a docked tool loads that tool. The printer now picks the tool up and pulls the filament in before it asks for the type, where the earlier builds asked first. The vendor and color are still asked for, as described under Filament slots. Filament Autoloading has moved to Settings > Printer Functions. If the printer can't pick up the tool, it shows Prusa's own warning for it.
           - **Display sleep**: Settings > Lights > Display Dimming, on by default, dims the display together with the lights two minutes after the last input, down to off if Lights Dimmed is set to Off. Lights Dimming says whether that also happens during a print. A touch on a display that has gone off only brings it back. The knob brings it back too, but also does what it always does, where Display Sleep left the first turn or press out. Display Sleep of 8.0.3-hy.3 is gone, and what it was set to is not carried over.
-
-          Neither has been tried on a printer with this build.
 
           ### Filament slots
 
