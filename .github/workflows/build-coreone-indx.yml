@@ -35,7 +35,7 @@ on:
 env:
   # Prusa's release the fork is merged up to, which the release notes name and
   # link to. version.txt does not tell a beta from the final release.
-  UPSTREAM_VERSION: 8.0.3-beta
+  UPSTREAM_VERSION: 9.2.0
 
 permissions:
   contents: write
@@ -242,10 +242,11 @@ jobs:
 
           ### Now a part of Prusa's firmware
 
-          This is the first build on ${UPSTREAM_VERSION}. Two things earlier builds added are Prusa's own in it, and this build uses Prusa's:
+          Some things earlier builds added are Prusa's own now, and this build uses Prusa's:
 
-          - **Autoload into any tool**: pushing filament into the side sensor of a docked tool loads that tool. The printer now picks the tool up and pulls the filament in before it asks for the type, where the earlier builds asked first. The vendor and color are still asked for, as described under Filament slots. Filament Autoloading has moved to Settings > Printer Functions. If the printer can't pick up the tool, it shows Prusa's own warning for it.
-          - **Display sleep**: Settings > Lights > Display Dimming, on by default, dims the display together with the lights two minutes after the last input, down to off if Lights Dimmed is set to Off. Lights Dimming says whether that also happens during a print. A touch on a display that has gone off only brings it back. The knob brings it back too, but also does what it always does, where Display Sleep left the first turn or press out. Display Sleep of 8.0.3-hy.3 is gone, and what it was set to is not carried over.
+          - **Nozzle wipe temperature**, since 9.2.0: at the start of a print, the tool offset calibration wipes the nozzle in the nozzle cleaner right after the purge, while it is still hot, and wipes it once more after it has cooled down to the probing temperature. 9.1.0-hy.1 wiped it once, at the preheat temperature of its filament.
+          - **Autoload into any tool**, since 9.1.0: pushing filament into the side sensor of a docked tool loads that tool. The printer now picks the tool up and pulls the filament in before it asks for the type, where the earlier builds asked first. The vendor and color are still asked for, as described under Filament slots. Filament Autoloading has moved to Settings > Printer Functions. If the printer can't pick up the tool, it shows Prusa's own warning for it.
+          - **Display sleep**, since 9.1.0: Settings > Lights > Display Dimming, on by default, dims the display together with the lights two minutes after the last input, down to off if Lights Dimmed is set to Off. Lights Dimming says whether that also happens during a print. A touch on a display that has gone off only brings it back. The knob brings it back too, but also does what it always does, where Display Sleep left the first turn or press out. Display Sleep of 8.0.3-hy.3 is gone, and what it was set to is not carried over.
 
           ### Filament slots
 
