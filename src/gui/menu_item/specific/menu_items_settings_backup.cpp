@@ -29,9 +29,21 @@ MI_SETTINGS_RESTORE::MI_SETTINGS_RESTORE()
     : IWindowMenuItem(_("Restore Settings")) {
 }
 
+namespace {
+
+/// \returns whether the printer is idle, and tells the user why not otherwise
+bool check_idle_for_restore() {
+    if (marlin_client::is_idle()) {
+        return true;
+    }
+    MsgBoxWarning(_("The settings cannot be restored while the printer is printing."), Responses_Ok);
+    return false;
+}
+
+} // namespace
+
 void MI_SETTINGS_RESTORE::click(IWindowMenu &) {
-    if (!marlin_client::is_idle()) {
-        MsgBoxWarning(_("The settings cannot be restored while the printer is printing."), Responses_Ok);
+    if (!check_idle_for_restore()) {
         return;
     }
 
@@ -73,6 +85,11 @@ void MI_SETTINGS_RESTORE::click(IWindowMenu &) {
         if (MsgBoxQuestion(string_view_utf8::MakeRAM(question.data()), Responses_YesNo, 1) != Response::Yes) {
             return;
         }
+    }
+
+    // PrusaLink or Connect may have started a print while the question was open
+    if (!check_idle_for_restore()) {
+        return;
     }
 
     const auto skipped = settings_backup::restore();

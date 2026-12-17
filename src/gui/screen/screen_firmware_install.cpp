@@ -34,9 +34,21 @@ MI_FIRMWARE_FILE::MI_FIRMWARE_FILE(const firmware_install::ShortFilename &file)
     SetLabel(string_view_utf8::MakeRAM(label_.data()));
 }
 
+namespace {
+
+/// \returns whether the printer is idle, and tells the user why not otherwise
+bool check_idle() {
+    if (marlin_client::is_idle()) {
+        return true;
+    }
+    MsgBoxWarning(_("The firmware cannot be installed while the printer is printing."), Responses_Ok);
+    return false;
+}
+
+} // namespace
+
 void MI_FIRMWARE_FILE::click(IWindowMenu &) {
-    if (!marlin_client::is_idle()) {
-        MsgBoxWarning(_("The firmware cannot be installed while the printer is printing."), Responses_Ok);
+    if (!check_idle()) {
         return;
     }
 
@@ -47,7 +59,12 @@ void MI_FIRMWARE_FILE::click(IWindowMenu &) {
     question_builder.append_string_view(_("Running version"));
     question_builder.append_printf(": %s", version::project_version_full);
 
-    if (MsgBoxQuestion(string_view_utf8::MakeRAM(question.data()), Responses_YesNo, 1) == Response::Yes) {
+    if (MsgBoxQuestion(string_view_utf8::MakeRAM(question.data()), Responses_YesNo, 1) != Response::Yes) {
+        return;
+    }
+
+    // PrusaLink or Connect may have started a print while the question was open
+    if (check_idle()) {
         firmware_install::install(file_);
     }
 }
