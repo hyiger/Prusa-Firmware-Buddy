@@ -391,11 +391,11 @@ jobs:
 
           ### Settings backup
 
-          Settings > System > Back Up Settings writes the settings of the printer to `settings_backup.bin` on the USB drive: everything the printer remembers that is not at its default, including calibrations, selftest results, filament slots, user filaments, statistics and the network setup. **The file holds the Wi-Fi password and the Prusa Connect token**, so treat it like those.
+          Settings > System > Back Up Settings writes the settings of the printer to `settings_backup.bin` on the USB drive: everything the printer remembers that is not at its default, including calibrations, selftest results, filament slots, user filaments and the network setup. Statistics, such as the odometers and the print time, and the state of the printer, such as the filament loaded in each tool, are left out, so a restore does not take them back to the day of the backup. **The file holds the Wi-Fi password and the Prusa Connect token**, so treat it like those.
 
           Restore Settings puts the settings back as they were when the backup was made, and restarts the printer. Settings that were at their default then go back to it. The printer refuses a backup that is damaged, that is from another printer model, or that was made by a firmware whose settings mean something else, and says which. A backup made by another build of this firmware restores as long as the two store the settings the same way. Single settings that one of them does not have are skipped, and the printer says how many.
 
-          Use it before a factory reset, or before trying a firmware you might go back from. It is not for copying the setup to a second printer: the calibrations in it belong to the printer they were measured on.
+          Use it before a factory reset, or before trying a firmware you might go back from. It is not for copying the setup to a second printer: the calibrations in it belong to the printer they were measured on, and so does the Prusa Connect registration. A backup records the serial number of its printer, and restoring it on another printer asks first. So does a backup made by 9.1.0-hy.1 or earlier, which does not say which printer it is of. Such a backup also holds statistics and printer state, which a restore skips and counts with the skipped settings.
 
           This has not been run on a printer. The file format has unit tests, including that damaged files are refused. Reading the settings out of the printer and writing them back has been checked by reading the code only.
 
@@ -409,7 +409,7 @@ jobs:
 
           ### Delayed start
 
-          Control > Print Start Delay sets a delay from half an hour to 24 hours. Start the print as usual afterwards, from the printer, PrusaLink or Prusa Connect: it goes through the preview, its questions and the filament mapping right away, and then waits on a screen that counts down, with Print to start now and Abort to give up. The delay applies to that one print and goes back to Off.
+          Control > Print Start Delay sets a delay from half an hour to 24 hours. Start the print as usual afterwards, from the printer, PrusaLink or Prusa Connect: it goes through the preview, its questions and the filament mapping right away, and then waits on a screen that counts down, with Print to start now and Abort to give up. The delay applies to that one print and goes back to Off, also when the print is aborted in the preview.
 
           The nozzles and the bed are turned off for the wait and heat up when the print starts. The delay is counted by the printer's own clock, so it works without the network. A power cut during the wait loses the print, there is nothing to resume yet.
 
